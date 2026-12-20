@@ -14,7 +14,7 @@ function AxisChart({ stick, axis }: { stick: 0 | 1; axis: 'x' | 'y' }) {
 		ctx.clearRect(0, 0, W, H);
 
 		// 基準線: 中央(0) と ±1
-		ctx.strokeStyle = '#333945';
+		ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border2').trim() || '#333945';
 		ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
 		ctx.strokeStyle = 'rgba(51,57,69,0.5)';
 		ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(W, 4); ctx.stroke();
@@ -65,7 +65,7 @@ export function ScopePage() {
 			<AxisChart stick={stick} axis="x" />
 			<AxisChart stick={stick} axis="y" />
 			<div className="note">
-				灰 = 生値（キャリブレーション適用後） / 青 = 実際の出力。直近30秒。
+				灰 = 生値（キャリブレーション適用後） / 青 = 実際の出力。直近 30 秒を表示します。
 				スナップバックの跳ね返りやRCフィルタの遅れ・ジッターの効き具合がここで確認できます。
 			</div>
 		</div>

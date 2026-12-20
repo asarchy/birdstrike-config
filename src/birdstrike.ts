@@ -244,6 +244,48 @@ class Birdstrike {
 		this.baseline = this.state.map((m) => new Map(m));
 	}
 
+	// 保存済みの値 (未保存変更の比較・元に戻す用)
+	savedVal(t: number, id: number, idx = 0): number {
+		return this.baseline[t].get(`${id}:${idx}`) ?? 0;
+	}
+
+	isDirty(t: number, id: number, idx = 0): boolean {
+		return this.getVal(t, id, idx) !== this.savedVal(t, id, idx);
+	}
+
+	// 指定パラメータ (idx 範囲) を保存済みの値に戻す
+	revert(t: number, id: number, idx = 0, count = 1) {
+		for (let i = idx; i < idx + count; i++)
+			if (this.isDirty(t, id, i)) this.setParam(t, id, i, this.savedVal(t, id, i));
+	}
+
+	// スティック設定を反対側へコピーする。キャリブレーション・ノイズ幅・角度補正は
+	// 個体 (ポテンショ) ごとの実測値なので写さない
+	static readonly STICK_LOCAL_IDS: ReadonlySet<number> = new Set<number>([
+		SP.calMinX, SP.calCenterX, SP.calMaxX, SP.calMinY, SP.calCenterY, SP.calMaxY,
+		SP.noiseX, SP.noiseY,
+		SP.angleOffset100, SP.angleMapCount, SP.angleMapIn100, SP.angleMapOut100,
+		SP.angleMapDz100, SP.angleMapEnable,
+	]);
+
+	copyStick(from: 0 | 1, to: 0 | 1) {
+		for (const [k, v] of this.state[from]) {
+			const [id, idx] = k.split(':').map(Number);
+			if (Birdstrike.STICK_LOCAL_IDS.has(id)) continue;
+			if (this.getVal(to, id, idx) !== v) this.setParam(to, id, idx, v);
+		}
+		this.setStatus(`${from === 0 ? '左' : '右'}スティックの設定を${to === 0 ? '左' : '右'}にコピーしました`, 'ok');
+	}
+
+	// ターゲット単位の未保存数 (0/1 = スティック, 2 = 全体設定)
+	dirtyCountOf(t: number): number {
+		let n = 0;
+		const keys = new Set([...this.state[t].keys(), ...this.baseline[t].keys()]);
+		for (const k of keys)
+			if ((this.state[t].get(k) ?? 0) !== (this.baseline[t].get(k) ?? 0)) n++;
+		return n;
+	}
+
 	dirtyCount(): number {
 		let n = 0;
 		for (let t = 0; t < 3; t++) {
@@ -436,18 +478,50 @@ class Birdstrike {
 	}
 
 	// --- 接続まわり ---
-	async connect() {
+	// ブラウザに許可済みのデバイス (設定チャンネルを持つもの)
+	knownDevices: HIDDevice[] = [];
+	connecting = false;
+
+	async refreshKnown() {
+		if (!navigator.hid) return;
+		const all = await navigator.hid.getDevices();
+		this.knownDevices = all.filter((d) => d.collections.some((c) => c.usagePage === 0xff60));
+		this.emitConfig();
+	}
+
+	// device 省略時はブラウザのデバイス選択ダイアログを出す
+	async connect(device?: HIDDevice) {
 		if (!navigator.hid) {
 			this.setStatus('WebHID 非対応ブラウザです（Chrome / Edge を使用）', 'err');
 			return;
 		}
-		// どの入力モードでも設定チャンネルは vendor collection (usagePage 0xFF60)
-		const devices = await navigator.hid.requestDevice({
-			filters: [{ usagePage: 0xff60, usage: 0x01 }],
-		});
-		if (!devices.length) return;
-		this.device = devices.find((d) => d.collections.some((c) => c.usagePage === 0xff60)) ?? devices[0];
-		await this.device.open();
+		if (this.connecting) return;
+		if (this.connected) await this.disconnect();
+		this.connecting = true;
+		this.emitConfig();
+		try {
+			await this.connectInner(device);
+		} catch (e) {
+			this.setStatus(`接続できませんでした: ${(e as Error).message}`, 'err');
+			this.device = null;
+		} finally {
+			this.connecting = false;
+			this.emitConfig();
+			this.refreshKnown();
+		}
+	}
+
+	private async connectInner(device?: HIDDevice) {
+		if (!device) {
+			// どの入力モードでも設定チャンネルは vendor collection (usagePage 0xFF60)
+			const devices = await navigator.hid!.requestDevice({
+				filters: [{ usagePage: 0xff60, usage: 0x01 }],
+			});
+			if (!devices.length) return;
+			device = devices.find((d) => d.collections.some((c) => c.usagePage === 0xff60)) ?? devices[0];
+		}
+		this.device = device;
+		if (!this.device.opened) await this.device.open();
 		try {
 			await this.reload();
 		} catch (e) {
@@ -540,6 +614,14 @@ export const bs = new Birdstrike();
 
 navigator.hid?.addEventListener('disconnect', (e) => {
 	bs.handleUnplug((e as HIDConnectionEvent).device);
+	bs.refreshKnown();
+});
+navigator.hid?.addEventListener('connect', () => bs.refreshKnown());
+bs.refreshKnown();
+
+// 未保存の変更があるままタブを閉じようとしたら警告する
+window.addEventListener('beforeunload', (e) => {
+	if (bs.connected && bs.dirtyCount() > 0) e.preventDefault();
 });
 
 // --- React hooks ---

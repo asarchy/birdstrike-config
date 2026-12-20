@@ -26,7 +26,7 @@ export function GateCanvas({ stick, size = 300 }: { stick: 0 | 1; size?: number 
 			return [cx + Math.sin(a) * r * R, cy - Math.cos(a) * r * R];
 		};
 
-		ctx.strokeStyle = '#333945';
+		ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border2').trim() || '#333945';
 		ctx.lineWidth = 1;
 		ctx.beginPath(); ctx.moveTo(cx, cy - R * 1.5); ctx.lineTo(cx, cy + R * 1.5);
 		ctx.moveTo(cx - R * 1.5, cy); ctx.lineTo(cx + R * 1.5, cy);

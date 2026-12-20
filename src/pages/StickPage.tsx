@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { bs, useConfig, GP, SP, CURVE_PRESETS, CURVE_PRESETS_V5, CURVE_SLOT_POINTS, OVERSAMPLING } from '../birdstrike';
-import { SliderRow, NumberRow, CheckRow, SelectRow, PointsTable } from '../components/Controls';
+import { SliderRow, NumberRow, CheckRow, SelectRow, PointsTable, ConfirmButton } from '../components/Controls';
 import { StickCanvas } from '../components/StickCanvas';
 import { CurveCanvas } from '../components/CurveCanvas';
 
-const SECTIONS = ['基本設定', '感度カーブ', 'RCフィルタ', '角度補正', 'キャリブレーション'] as const;
+const SECTIONS = ['基本設定', '感度カーブ', 'RCフィルタ', '角度補正'] as const;
 
 function BasicSection({ t }: { t: 0 | 1 }) {
 	return (
@@ -90,7 +90,7 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				<NoiseMeasureButton t={t} />
 				<div className="note">
 					ノイズ幅以内の変動を静止とみなして出力をホールドします。値が大きすぎると
-					スティックが動かなくなるので、計測ボタンで実測するのが確実です（上限5%）。
+					スティックが動かなくなるので、計測ボタンで実測するのが確実です。ノイズ幅の上限は 5% です。
 				</div>
 			</div>
 			<div className="card">
@@ -177,7 +177,7 @@ function AngleMapTable({ t }: { t: 0 | 1 }) {
 					))}
 				</tbody>
 			</table>
-			<div className="note">角度は度単位。吸着幅内の入力角が出力角に吸着します。</div>
+			<div className="note">角度は度で指定します。入力角が吸着幅の中に入ると、出力角に吸着します。</div>
 		</div>
 	);
 }
@@ -186,7 +186,6 @@ function AngleSection({ t }: { t: 0 | 1 }) {
 	useConfig();
 	return (
 		<>
-			{bs.hasV5 && <AngleCalWizard t={t} />}
 			<div className="card">
 				<SliderRow t={t} id={SP.angleOffset100} label="全体回転 (度)" min={-180} max={180} scale={100} step={0.5} />
 				<SelectRow t={t} id={SP.angleSnap} label="角度スナップ"
@@ -194,6 +193,9 @@ function AngleSection({ t }: { t: 0 | 1 }) {
 				<div className="hr" />
 				<AngleMapTable t={t} />
 			</div>
+			{bs.hasV5 && (
+				<div className="note">8 方向の角度マップを自動で作るには「キャリブレーション」ページを使ってください。</div>
+			)}
 		</>
 	);
 }
@@ -236,7 +238,7 @@ const circSpread = (w: number[]) => {
 
 interface CalLive { mag: number; ang: number; spread: number; held: number; msg: string; ok: boolean }
 
-function AngleCalWizard({ t }: { t: 0 | 1 }) {
+export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 	const [step, setStep] = useState(-1); // -1 = 待機, 0..7 = 計測中の方向, 8 = 確認
 	const [now, setNow] = useState<CalLive>({ mag: 0, ang: 0, spread: 0, held: 0, msg: '', ok: false });
 	const [measured, setMeasured] = useState<number[]>([]);
@@ -335,7 +337,7 @@ function AngleCalWizard({ t }: { t: 0 | 1 }) {
 			{step >= 0 && step < 8 && (
 				<>
 					<div className="note">
-						<b>{CAL_DIRS[step]}</b> に倒し切って止めてください（{step + 1} / 8）。止まると自動で次へ進みます。
+						<b>{CAL_DIRS[step]}</b>に倒し切って止めてください（{step + 1} / 8）。止まると自動で次へ進みます。
 						自動で進まないときは、倒したまま「今の角度で記録」を押してください。
 					</div>
 					<div className="vals">
@@ -365,7 +367,7 @@ function AngleCalWizard({ t }: { t: 0 | 1 }) {
 							8 方向が区別できませんでした（同じ方向が 2 回測られています）。やり直してください。
 						</div>
 					) : (
-						<div className="note">最大のずれ {maxErr.toFixed(2)}°。書き込んだ後、ライブビューで確認して「本体に保存」してください。</div>
+						<div className="note">最大のずれは {maxErr.toFixed(2)}° です。書き込んだあと、ライブビューで確認して「本体に保存」してください。</div>
 					)}
 					<div className="row">
 						<button className="primary" onClick={write} disabled={!distinct}>書き込み</button>
@@ -386,13 +388,43 @@ function AngleCalWizard({ t }: { t: 0 | 1 }) {
 const CAL_MIN_SPAN = 6000;   // 中央から各端まで最低限必要な振れ幅 (raw, ~9%FS)
 const CAL_SPIKE_JUMP = 20000; // 前サンプルからこれ以上飛んだ値はグリッチとして無視
 
-function CalibrationWizard({ t }: { t: 0 | 1 }) {
+// 範囲計測中の 4 方向ゲージ: 中央からの振れ幅が CAL_MIN_SPAN に届いたら緑
+function RangeMeters({ m }: { m: { ctrX: number; ctrY: number; mnX: number; mxX: number; mnY: number; mxY: number; curX: number; curY: number } }) {
+	const dirs: [string, number][] = [
+		['X−', m.ctrX - m.mnX], ['X+', m.mxX - m.ctrX],
+		['Y−', m.ctrY - m.mnY], ['Y+', m.mxY - m.ctrY],
+	];
+	return (
+		<div className="rangeMeters">
+			{dirs.map(([name, span]) => {
+				const ok = span >= CAL_MIN_SPAN;
+				// 目安として振れ幅 25000 (ほぼ端) を満タンにする。合格線は印で示す
+				const pct = Math.min(100, (span / 25000) * 100);
+				return (
+					<div key={name} className={`rm ${ok ? 'ok' : ''}`}>
+						<span className="rmName">{name}</span>
+						<div className="rmBar">
+							<div className="rmFill" style={{ width: `${pct}%` }} />
+							<i className="rmMark" style={{ left: `${(CAL_MIN_SPAN / 25000) * 100}%` }} />
+						</div>
+						<span className="rmVal mono">{ok ? '✓' : span}</span>
+					</div>
+				);
+			})}
+			<div className="rmNow mono dim">今の値 X {m.curX} / Y {m.curY}</div>
+		</div>
+	);
+}
+
+export function CalibrationWizard({ t }: { t: 0 | 1 }) {
 	useConfig();
 	const [phase, setPhase] = useState<'idle' | 'center' | 'range' | 'confirm'>('idle');
 	const [progress, setProgress] = useState('');
 	const meas = useRef({
 		ctrX: 0, ctrY: 0, mnX: 0, mxX: 0, mnY: 0, mxY: 0,
-		prevX: -1, prevY: -1,
+		prevX: -1, prevY: -1, curX: 0, curY: 0,
+		rawMinX: 0, rawMaxX: 0, rawMinY: 0, rawMaxY: 0,
+		lastLive: 0, updates: 0,
 		timer: 0 as ReturnType<typeof setInterval> | 0,
 	});
 
@@ -435,9 +467,20 @@ function CalibrationWizard({ t }: { t: 0 | 1 }) {
 		m.mnX = m.mxX = m.ctrX;
 		m.mnY = m.mxY = m.ctrY;
 		m.prevX = m.prevY = -1;
+		m.lastLive = bs.getLiveVersion();
+		m.updates = 0;
+		m.rawMinX = m.rawMaxX = m.ctrX;
+		m.rawMinY = m.rawMaxY = m.ctrY;
 		m.timer = setInterval(() => {
+			// ライブデータが実際に更新されているか (ポーリングが止まっていないか)
+			const lv = bs.getLiveVersion();
+			if (lv !== m.lastLive) { m.updates++; m.lastLive = lv; }
 			if (bs.live.valid) {
 				const x = bs.live.ch[chX], y = bs.live.ch[chY];
+				m.curX = x; m.curY = y;
+				// フィルタ前の動き (原因の切り分け用)
+				m.rawMinX = Math.min(m.rawMinX, x); m.rawMaxX = Math.max(m.rawMaxX, x);
+				m.rawMinY = Math.min(m.rawMinY, y); m.rawMaxY = Math.max(m.rawMaxY, y);
 				// ADCグリッチ対策: 前サンプルから急激に飛んだ値は捨てる
 				// (ゆっくり回す前提。連続した実移動なら次サンプルで追いつく)
 				if (m.prevX < 0 || Math.abs(x - m.prevX) <= CAL_SPIKE_JUMP) {
@@ -478,7 +521,7 @@ function CalibrationWizard({ t }: { t: 0 | 1 }) {
 		bs.setParam(t, SP.calCenterY, 0, m.ctrY);
 		bs.setParam(t, SP.calMaxY, 0, m.mxY);
 		setPhase('idle');
-		setProgress('書き込み完了。ライブビューで確認して「本体に保存」してください。');
+		setProgress('書き込みました。ライブビューで確認して「本体に保存」してください。');
 	};
 
 	const cancel = () => { stop(); setPhase('idle'); setProgress(''); };
@@ -486,6 +529,25 @@ function CalibrationWizard({ t }: { t: 0 | 1 }) {
 	useEffect(() => () => stop(), []);
 
 	const bad = phase === 'confirm' ? validation() : [];
+	const m = meas.current;
+	// 失敗の原因を分けて伝える
+	const moved = Math.max(m.rawMaxX - m.rawMinX, m.rawMaxY - m.rawMinY);
+	const cause = phase !== 'confirm' || bad.length === 0 ? null
+		: m.updates < 5 ? 'stalled'
+		: moved < 1000 ? 'still'
+		: 'narrow';
+
+	if (bs.isConverter) {
+		return (
+			<div className="card">
+				<h3>自動キャリブレーション</h3>
+				<div className="note">
+					コンバーターではスティックの値は接続したコントローラーから来るため、ここでは計測できません。
+					サイドバーの「キャリブレーション」を使ってください。
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="card">
@@ -499,7 +561,11 @@ function CalibrationWizard({ t }: { t: 0 | 1 }) {
 			{phase === 'center' && <div className="note">スティックに触れないでください。</div>}
 			{phase === 'range' && (
 				<>
-					<div className="note">スティックをゆっくり数回、外周に沿って回してください（全方向で端まで倒す）。</div>
+					<div className="note">
+						スティックを全方向で端まで倒しながら、外周に沿ってゆっくり数回回してください。
+						4 方向のゲージがすべて緑になったら「計測終了」を押します。
+					</div>
+					<RangeMeters m={m} />
 					<div className="row">
 						<button className="primary" onClick={toConfirm}>計測終了</button>
 						<button onClick={cancel}>キャンセル</button>
@@ -508,11 +574,22 @@ function CalibrationWizard({ t }: { t: 0 | 1 }) {
 			)}
 			{phase === 'confirm' && (
 				<>
-					{bad.length > 0 ? (
+					{cause === 'stalled' ? (
 						<div className="note" style={{ color: 'var(--err)' }}>
-							計測範囲が狭すぎます: {bad.map(([name]) => name).join(', ')}
-							（中央から{CAL_MIN_SPAN}カウント未満）。スティックが端まで倒れていないか、
-							計測中にデータが乱れています。書き込まずにやり直してください。
+							計測中にコントローラーからデータが届いていませんでした。
+							ほかのタブやウィンドウでもツールを開いていたら閉じて、再接続してからやり直してください。
+						</div>
+					) : cause === 'still' ? (
+						<div className="note" style={{ color: 'var(--err)' }}>
+							スティックを動かしても値がほとんど変化しませんでした
+							（X {m.rawMinX}〜{m.rawMaxX} / Y {m.rawMinY}〜{m.rawMaxY}）。
+							ライブビューの raw 値がスティックに合わせて動くか確認してください。動かない場合は
+							このスティックの ADC チャンネル設定が合っていない可能性があります。
+						</div>
+					) : cause === 'narrow' ? (
+						<div className="note" style={{ color: 'var(--err)' }}>
+							端まで倒せていない方向があります: {bad.map(([name]) => name).join(', ')}
+							（中央から {CAL_MIN_SPAN} カウント未満）。その方向にしっかり端まで倒してやり直してください。
 						</div>
 					) : (
 						<div className="note">この値を書き込みます。よければ「書き込み」を押してください。</div>
@@ -529,12 +606,9 @@ function CalibrationWizard({ t }: { t: 0 | 1 }) {
 	);
 }
 
-function CalibrationSection({ t }: { t: 0 | 1 }) {
+export function CalibrationRawCard({ t }: { t: 0 | 1 }) {
 	return (
-		<div>
-		<CalibrationWizard t={t} />
 		<div className="card">
-			<h3>raw 16bit 値</h3>
 			<NumberRow t={t} id={SP.calMinX} label="X 最小" min={0} max={65535} />
 			<NumberRow t={t} id={SP.calCenterX} label="X 中央" min={0} max={65535} />
 			<NumberRow t={t} id={SP.calMaxX} label="X 最大" min={0} max={65535} />
@@ -542,18 +616,58 @@ function CalibrationSection({ t }: { t: 0 | 1 }) {
 			<NumberRow t={t} id={SP.calCenterY} label="Y 中央" min={0} max={65535} />
 			<NumberRow t={t} id={SP.calMaxY} label="Y 最大" min={0} max={65535} />
 			<div className="note">
-				手動調整も可能: ライブビューの raw 値を見ながら、中央と四方に倒し切った値を入力してください。
+				ライブビューの raw 値を見ながら、中央と四方に倒し切った値を直接入力することもできます。
 			</div>
-		</div>
 		</div>
 	);
 }
 
-export function StickPage({ stick }: { stick: 0 | 1 }) {
-	const [section, setSection] = useState(0);
+// ページを離れて戻っても選んでいたスティック / タブを覚えておく
+// (スティック設定とキャリブレーションで左右の選択を共有する)
+let lastStick: 0 | 1 = 0;
+let lastSection = 0;
+
+export function useStickChoice(): [0 | 1, (s: 0 | 1) => void] {
+	const [stick, setStickState] = useState<0 | 1>(lastStick);
+	return [stick, (s) => { lastStick = s; setStickState(s); }];
+}
+
+export function StickSwitch({ stick, onChange, copy = true }: {
+	stick: 0 | 1; onChange: (s: 0 | 1) => void; copy?: boolean;
+}) {
+	useConfig();
+	const other = (1 - stick) as 0 | 1;
 	return (
+		<div className="stickBar">
+			<div className="segmented" role="tablist" aria-label="スティック">
+				{([0, 1] as const).map((s) => (
+					<button key={s} role="tab" aria-selected={stick === s}
+						className={stick === s ? 'active' : ''} onClick={() => onChange(s)}>
+						<span className="segKey">{s === 0 ? 'L' : 'R'}</span>
+						{s === 0 ? '左スティック' : '右スティック'}
+						{bs.dirtyCountOf(s) > 0 && <span className="dot" title="未保存の変更あり" />}
+					</button>
+				))}
+			</div>
+			{copy && (
+				<ConfirmButton className="ghost small" onConfirm={() => bs.copyStick(stick, other)}
+					confirmText={`もう一度押すと${other === 0 ? '左' : '右'}を上書き`}>
+					{stick === 0 ? '左 → 右' : '右 → 左'} に設定をコピー
+				</ConfirmButton>
+			)}
+		</div>
+	);
+}
+
+export function StickPage() {
+	const [stick, setStick] = useStickChoice();
+	const [section, setSectionState] = useState(lastSection);
+	const setSection = (i: number) => { lastSection = i; setSectionState(i); };
+	return (
+		<>
+		<StickSwitch stick={stick} onChange={setStick} />
 		<div className="stickWrap">
-			<div className="stickContent">
+			<div className="stickContent" key={stick}>
 				<nav className="htabs">
 					{SECTIONS.map((label, i) => (
 						<button key={label} className={i === section ? 'active' : ''}
@@ -564,14 +678,14 @@ export function StickPage({ stick }: { stick: 0 | 1 }) {
 				{section === 1 && <CurveSection t={stick} />}
 				{section === 2 && <RcSection t={stick} />}
 				{section === 3 && <AngleSection t={stick} />}
-				{section === 4 && <CalibrationSection t={stick} />}
 			</div>
 			<aside className="stickSide">
 				<div className="card">
-					<h3>ライブ</h3>
+					<h3>ライブ（{stick === 0 ? '左' : '右'}）</h3>
 					<StickCanvas stick={stick} size={180} />
 				</div>
 			</aside>
 		</div>
+		</>
 	);
 }

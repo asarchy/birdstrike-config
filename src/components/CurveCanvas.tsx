@@ -19,7 +19,7 @@ export function CurveCanvas({ stick }: { stick: 0 | 1 }) {
 		ctx.clearRect(0, 0, W, H);
 
 		// グリッド + 外枠
-		ctx.strokeStyle = '#333945';
+		ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border2').trim() || '#333945';
 		ctx.lineWidth = 1;
 		for (let i = 1; i < 4; i++) {
 			const gx = px(i * 25), gy = py(i * 25);
