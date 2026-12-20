@@ -28,21 +28,19 @@ export function GatePage() {
 
 	return (
 		<>
-			<h2>ゲート較正</h2>
-
 			<div className="card">
 				<p className="note">
 					スティックのゲートは真円ではなく角張っていて、その形は機種ごとに違います。実測した半径で
 					割ることで、<strong>どの方向でも・どの機種でも「いっぱいまで倒す = 最大出力」</strong>に揃います。
 					角張った出力が欲しい場合は、そのうえで各スティックの<strong>対角スケール</strong>で作ってください。
-					較正は <span className="mono">VID:PID</span> ごとに保存され、挿し替えるだけで切り替わります。
+					キャリブレーションの結果は <span className="mono">VID:PID</span> ごとに保存され、挿し替えるだけで切り替わります。
 				</p>
 			</div>
 
 			{!canStart && (
 				<div className="card verdict err">
-					<strong>較正できるコントローラーがつながっていません</strong>
-					<p className="note">「コントローラー」タブで状態を確認してください。</p>
+					<strong>キャリブレーションできるコントローラーがつながっていません</strong>
+					<p className="note">「コントローラー」ページで状態を確認してください。</p>
 				</div>
 			)}
 
@@ -104,7 +102,7 @@ export function GatePage() {
 							{!h.calActive ? (
 								<button className="primary" disabled={!canStart}
 									onClick={() => bs.calStart(stick)}>
-									{h.coverage > 0 ? '測り直す' : '較正を開始'}
+									{h.coverage > 0 ? '測り直す' : '開始'}
 								</button>
 							) : (
 								<>

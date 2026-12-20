@@ -453,15 +453,18 @@ class Birdstrike {
 	// 手順: calStart → スティックから手を離して中心を取らせる → ゲートに沿って
 	// 一周させ coverage が 100 になったら calSave
 	async calStart(stick: 0 | 1) {
-		await this.enqueue(() => this.sendReport([CMD_CAL_START, stick]))
-			.catch((e) => this.setStatus(`較正開始に失敗: ${e.message}`, 'err'));
-		this.setStatus('較正中: スティックから手を離してください');
+		try {
+			await this.enqueue(() => this.sendReport([CMD_CAL_START, stick]));
+			this.setStatus('キャリブレーション中: スティックから手を離してください');
+		} catch (e) {
+			this.setStatus(`キャリブレーションを開始できませんでした: ${(e as Error).message}`, 'err');
+		}
 	}
 
 	async calAbort() {
 		await this.enqueue(() => this.sendReport([CMD_CAL_ABORT]))
 			.catch(() => {});
-		this.setStatus('較正を中止しました');
+		this.setStatus('キャリブレーションを中止しました');
 	}
 
 	// 全方向が埋まっていないとファーム側が保存を拒否する
@@ -473,7 +476,7 @@ class Birdstrike {
 		await this.enqueue(() => this.sendReport([CMD_CAL_SAVE]))
 			.catch((e) => this.setStatus(`保存に失敗: ${e.message}`, 'err'));
 		this.snapshotBaseline();
-		this.setStatus('ゲート較正を保存しました', 'ok');
+		this.setStatus('キャリブレーションを保存しました', 'ok');
 		return true;
 	}
 
