@@ -1,20 +1,30 @@
 import { useState } from 'react';
-import { bs, useConfig, useLive, GP, INPUT_MODES } from '../birdstrike';
+import { bs, useConfig, useLive, GP } from '../birdstrike';
 import { SliderRow, NumberRow, CheckRow, ConfirmButton } from '../components/Controls';
+
+// 一覧にないモードが設定されていても、選択欄に今の値を出す
+function ModeOptions({ value }: { value: number }) {
+	const known = value === -1 || bs.inputModes.some(([v]) => v === value);
+	return (
+		<>
+			{!known && <option value={value}>{bs.modeLabel(value)}</option>}
+			{bs.inputModes.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+		</>
+	);
+}
 
 function InputModeCard() {
 	useConfig();
 	const [sel, setSel] = useState<number | null>(null);
 	const current = bs.inputMode;
 	const value = sel ?? current;
-	const label = INPUT_MODES.find(([v]) => v === current)?.[1] ?? `不明 (${current})`;
 	return (
 		<div className="card">
 			<h3>入力モード</h3>
 			<div className="row">
-				<label>現在: {label}</label>
+				<label>現在: {bs.modeLabel(current)}</label>
 				<select value={value} onChange={(e) => setSel(+e.target.value)}>
-					{INPUT_MODES.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+					<ModeOptions value={current} />
 				</select>
 				<button className="warn" disabled={value === current}
 					onClick={() => bs.setInputMode(value)}>
@@ -24,9 +34,10 @@ function InputModeCard() {
 			<div className="note">
 				適用すると設定を保存して再起動します。USB が一度切断され、新しいモードで再列挙されます。
 				再列挙のあとで「接続」し直せば、ツールを続けて使えます。
-				<b>例外: P5General (PS5) モードはPS5互換のため設定チャンネルを持たず、ツールから接続できません。</b>
-				戻すには Share+Options+R1 でwebconfigに入るか、起動時ボタンコンボを使ってください。
-				スティック設定は全モード共通なので、ほかのモードで調整して保存し、P5General で使うのが基本の流れです。
+				モードごとに別の USB 機器として扱われるので、初めて使うモードではデバイスを選び直してください。
+				<b>例外: PS5 モードは設定チャンネルを持たず、ツールから接続できません。</b>
+				戻すには Share+Options+ボタン のモード切替コンボを使ってください。
+				スティック設定は全モード共通なので、ほかのモードで調整して保存し、PS5 モードで使うのが基本の流れです。
 			</div>
 		</div>
 	);
@@ -44,20 +55,22 @@ function ModeComboCard() {
 	];
 	return (
 		<div className="card">
-			<h3>モード切替コンボ（Share + Options + ボタン 長押し）</h3>
+			<h3>{bs.sharedModeTable ? 'ボタンごとのモード' : 'モード切替コンボ（Share + Options + ボタン 長押し）'}</h3>
 			{rows.map(([label, id]) => (
 				<div className="row" key={id}>
 					<label>{label}</label>
 					<select value={bs.getVal(2, id)}
 						onChange={(e) => bs.setParam(2, id, 0, +e.target.value)}>
 						<option value={-1}>無効</option>
-						{INPUT_MODES.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+						<ModeOptions value={bs.getVal(2, id)} />
 					</select>
 				</div>
 			))}
 			<div className="note">
 				ボタンを離した状態から Share+Options+対象ボタン を4秒間押し続けると、
-				割り当てたモードを保存して再起動します。割り当てを変えたら「本体に保存」を押してください。
+				割り当てたモードを保存して再起動します。
+				{bs.sharedModeTable && 'ボタンを押したまま USB をつないでも、同じモードで起動します。'}
+				割り当てを変えたら「本体に保存」を押してください。
 			</div>
 		</div>
 	);

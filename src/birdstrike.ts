@@ -15,8 +15,9 @@ const REPORT_GET = 0x61;
 const CMD_SET = 0x01, CMD_SAVE = 0x02, CMD_SELECT = 0x03, CMD_REBOOT = 0x04, CMD_SET_INPUT_MODE = 0x05;
 const CMD_CAL_START = 0x06, CMD_CAL_SAVE = 0x07, CMD_CAL_ABORT = 0x08;
 
-// InputMode enum (enums.proto) のうちツールから切り替えを提供するもの
-export const INPUT_MODES: [number, string][] = [
+// InputMode enum (enums.proto) のうちツールから切り替えを提供するもの。
+// ch v5 までのパッドとコンバーター用
+const INPUT_MODES_V5: [number, string][] = [
 	[0, 'XInput (PC)'],
 	[4, 'PS4'],
 	[13, 'PS5'],
@@ -25,6 +26,19 @@ export const INPUT_MODES: [number, string][] = [
 	[15, 'Switch Pro'],
 	[2, 'PS3'],
 	[14, 'Generic HID (DInput)'],
+	[3, 'キーボード'],
+];
+// ch v6 のパッド: P5General は PS5 に統合
+const INPUT_MODES_V6: [number, string][] = [
+	[0, 'XInput (PC)'],
+	[4, 'PS4'],
+	[13, 'PS5（ツール接続不可）'],
+	[1, 'Nintendo Switch'],
+	[15, 'Switch Pro'],
+	[19, 'Switch 2 Pro'],
+	[2, 'PS3'],
+	[14, 'Generic HID (DInput)'],
+	[17, 'SInput'],
 	[3, 'キーボード'],
 ];
 const SEL_INFO = 0x00, SEL_RAW = 0x01, SEL_DUMP = 0x03, SEL_HOST = 0x04, SEL_STICKVEC = 0x06;
@@ -170,6 +184,14 @@ class Birdstrike {
 		radius: new Array(GATE_BINS).fill(0),
 	};
 	static readonly REQUIRED_VERSION = 2; // モード切替/再起動に必要
+
+	// ch v6 のパッド: 起動時のボタンと Share+Options コンボが同じ割り当てを使う
+	get sharedModeTable() { return this.protocolVersion >= 6 && this.boardKind === BOARD_PAD; }
+	get inputModes() { return this.sharedModeTable ? INPUT_MODES_V6 : INPUT_MODES_V5; }
+	modeLabel(mode: number) {
+		return this.inputModes.find(([v]) => v === mode)?.[1] ?? `その他 (${mode})`;
+	}
+
 	// 波形ビュー: 直近 HISTORY_LEN サンプルのリングバッファ
 	history: [StickSample, StickSample][] = [];
 	// flash 保存済みのベースライン (未保存変更の検出用)

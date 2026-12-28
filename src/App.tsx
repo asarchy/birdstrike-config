@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { bs, useConfig, INPUT_MODES } from './birdstrike';
+import { bs, useConfig } from './birdstrike';
 import { LivePage } from './pages/LivePage';
 import { ScopePage } from './pages/ScopePage';
 import { StickPage } from './pages/StickPage';
@@ -49,7 +49,7 @@ function useTheme(): [Theme, () => void] {
 }
 
 function DeviceInfo() {
-	const mode = INPUT_MODES.find(([v]) => v === bs.inputMode)?.[1] ?? '不明';
+	const mode = bs.inputMode < 0 ? '不明' : bs.modeLabel(bs.inputMode);
 	return (
 		<dl className="devInfo">
 			<dt>デバイス</dt><dd>{bs.deviceName || '—'}</dd>
