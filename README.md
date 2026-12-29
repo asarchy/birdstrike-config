@@ -28,17 +28,23 @@ Web ツールです。WebHID でブラウザから直接コントローラーと
 - システム: 入力モード切替（XInput / PS4 / PS5 ほか）、モード切替ボタンコンボの
   割り当て、ライトバー、BOOTSEL / webconfig / 通常再起動
 - 未保存変更のトラッキングと破棄
+- ファームウェア: 更新履歴の表示、好きなバージョンのインストール、設定の控えと復元
 
 ## 開発
 
 ```bash
 npm install
+npm run firmware  # リリースのファームウェアを public/firmware/ に取得
 npm run dev    # http://localhost:8000
 npm run build  # dist/ に静的ビルド
 ```
 
 `main` ブランチへの push で GitHub Actions が自動的に GitHub Pages へ
 デプロイします。
+
+ファームウェアの一覧は、デプロイのときに GP2040-CE リポジトリのリリースから
+集めます。新しいリリースを出したら、Actions の「Deploy to GitHub Pages」を
+手動で実行すると一覧に載ります。
 
 ## 注意
 

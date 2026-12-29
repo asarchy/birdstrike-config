@@ -464,3 +464,25 @@ aside.stickSide .stickCanvas { gap: 8px; }
 .legend .sw.outer { width: 14px; border-top: 1.5px dashed var(--accent); }
 .legend .sw.diag { width: 14px; border-top: 1.5px dashed var(--accent2); }
 @media (max-width: 760px) { .trigCard { grid-template-columns: 1fr; } }
+
+/* ---- firmware page ---- */
+.card > p { margin: 0 0 8px; }
+.installCard { border-color: var(--accent); margin-bottom: 12px; }
+.installCard details { margin-top: 10px; }
+.errText { color: var(--err); }
+.relHead { margin: 22px 0 10px; font-size: 14px; }
+.release summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.release summary::before { content: '▸'; color: var(--muted); }
+.release[open] summary::before { content: '▾'; }
+.release summary time { margin-left: auto; color: var(--muted); font-size: 12px; }
+.release .tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border2); color: var(--muted); }
+.release .tag.accent { border-color: var(--accent); color: var(--accent); }
+.release .tag.ok { border-color: var(--ok); color: var(--ok); }
+.relNotes { margin: 10px 0 14px; line-height: 1.7; }
+.relNotes h4 { margin: 14px 0 4px; font-size: 13px; }
+.relNotes h5 { margin: 10px 0 2px; font-size: 12px; color: var(--muted); }
+.relNotes p { margin: 4px 0; }
+.relNotes .li { position: relative; padding-left: 16px; }
+.relNotes .li::before { content: '•'; position: absolute; left: 4px; color: var(--muted); }
+.relNotes .li.sub { margin-left: 16px; color: var(--muted); }
+.relNotes a, .installCard a { color: var(--accent); }

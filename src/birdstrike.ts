@@ -102,6 +102,16 @@ export const OVERSAMPLING: [number, string][] = [
 	[0, 'オフ'], [1, '2 回平均'], [2, '4 回平均'], [3, '8 回平均'], [4, '16 回平均'],
 ];
 
+// 設定の控え。values のキーは "target.paramId.index"
+export interface SettingsBackup {
+	format: 'birdstrike-settings';
+	savedAt: string;
+	firmware: string; // '' = 不明
+	protocolVersion: number;
+	boardKind: number;
+	values: Record<string, number>;
+}
+
 export interface Status {
 	text: string;
 	kind: '' | 'ok' | 'err';
@@ -178,6 +188,7 @@ class Birdstrike {
 	inputMode = -1; // INFO 応答の現在モード (-1 = 不明)
 	protocolVersion = 0; // ファーム側設定チャンネルのバージョン
 	boardKind = BOARD_PAD; // INFO 応答の基板種別
+	firmwareVersion = ''; // INFO 応答のファームウェアの版 (ch v7+, '' = 不明)
 	host: HostData = {
 		seen: false, hid: false, vid: 0, pid: 0, driver: 0,
 		calActive: false, calStick: 0, coverage: 0, center: [0, 0],
@@ -332,6 +343,47 @@ class Birdstrike {
 			}
 		}
 		this.setStatus('未保存の変更を破棄しました', 'ok');
+	}
+
+	// --- 設定の控え ---
+	exportSettings(): SettingsBackup {
+		const values: Record<string, number> = {};
+		this.state.forEach((m, t) => m.forEach((v, k) => { values[`${t}.${k.replace(':', '.')}`] = v; }));
+		return {
+			format: 'birdstrike-settings', savedAt: new Date().toISOString(), firmware: this.firmwareVersion,
+			protocolVersion: this.protocolVersion, boardKind: this.boardKind, values,
+		};
+	}
+
+	// 控えのうち、今のファームにあって値が違うもの。版によって意味が変わる値は読み替える
+	settingsToRestore(b: SettingsBackup): [t: number, id: number, idx: number, v: number][] {
+		const out: [number, number, number, number][] = [];
+		for (const [key, saved] of Object.entries(b.values)) {
+			const [t, id, idx] = key.split('.').map(Number);
+			let v = saved;
+			const now = this.state[t]?.get(`${id}:${idx}`);
+			if (now === undefined || !Number.isInteger(v)) continue;
+			if (t === 2 && id >= GP.comboModeB1 && id <= GP.comboModeB4) {
+				if (v === 16 && this.sharedModeTable) v = 13; // P5General は PS5 に統合
+				if (v !== -1 && !this.inputModes.some(([m]) => m === v)) continue;
+			}
+			// カスタムカーブの枠は ch v5 から。それより前とは座標の持ち方が違う
+			if (t < 2 && id === SP.curvePreset && v > 5 && this.protocolVersion < 5) continue;
+			if (now !== v) out.push([t, id, idx, v]);
+		}
+		return out;
+	}
+
+	// アドオンの有効/無効などは起動時にしか読まれないので、保存して再起動する
+	async restoreSettings(b: SettingsBackup) {
+		for (const [t, id, idx, v] of this.settingsToRestore(b)) this.setParam(t, id, idx, v);
+		await this.enqueue(async () => {}); // 送信が終わるのを待つ
+		// 書けたかを読み直して確かめてから保存する
+		await this.reload();
+		const left = this.settingsToRestore(b).length;
+		await this.save();
+		if (left) this.setStatus(`${left} 件の設定を戻せませんでした`, 'err');
+		else await this.reboot(0);
 	}
 
 	private async dumpTarget(target: number): Promise<Map<string, number>> {
@@ -582,6 +634,9 @@ class Birdstrike {
 			this.inputMode = info.getUint8(9);
 			// v4 より前は基板種別を返さないので、パッドとして扱う
 			this.boardKind = this.protocolVersion >= 4 ? info.getUint8(10) : BOARD_PAD;
+			this.firmwareVersion = '';
+			for (let i = 16; this.protocolVersion >= 7 && i < 48 && info.getUint8(i); i++)
+				this.firmwareVersion += String.fromCharCode(info.getUint8(i));
 			for (const t of [0, 1, 2]) this.state[t] = await this.dumpTarget(t);
 		});
 		this.snapshotBaseline();

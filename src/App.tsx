@@ -4,17 +4,18 @@ import { LivePage } from './pages/LivePage';
 import { ScopePage } from './pages/ScopePage';
 import { StickPage } from './pages/StickPage';
 import { SystemPage } from './pages/SystemPage';
+import { FirmwarePage } from './pages/FirmwarePage';
 import { ControllerPage } from './pages/ControllerPage';
 import { CalibrationPage } from './pages/CalibrationPage';
 import { ConnectScreen } from './components/ConnectScreen';
 import { ConfirmButton } from './components/Controls';
 import { Icon } from './components/Icons';
 
-type Page = 'live' | 'scope' | 'stick' | 'calib' | 'system' | 'controller';
+type Page = 'live' | 'scope' | 'stick' | 'calib' | 'system' | 'controller' | 'firmware';
 
 interface NavItem {
 	page: Page; label: string; icon: () => ReactNode; desc: string;
-	group?: string; converterOnly?: boolean; targets?: number[];
+	group?: string; converterOnly?: boolean; offline?: boolean; targets?: number[];
 }
 
 const NAV: NavItem[] = [
@@ -32,6 +33,9 @@ const NAV: NavItem[] = [
 		desc: 'スティックの個体差を測って補正します。初めて使うとき、部品を交換したとき、まっすぐ倒しているのにずれるときに行います。' },
 	{ page: 'system', label: 'システム', icon: Icon.gear, targets: [2],
 		desc: '入力モードの切り替え、ライトバー、再起動など本体全体の設定です。' },
+	// 書き込み中は本体が消えるので、未接続でも開ける
+	{ page: 'firmware', label: 'ファームウェア', icon: Icon.chip, offline: true,
+		desc: '更新履歴を見たり、好きなバージョンを入れたりできます。' },
 ];
 
 type Theme = 'system' | 'dark' | 'light';
@@ -55,6 +59,7 @@ function DeviceInfo() {
 			<dt>デバイス</dt><dd>{bs.deviceName || '—'}</dd>
 			<dt>基板</dt><dd>{bs.isConverter ? 'コンバーター' : 'パッド'}</dd>
 			<dt>入力モード</dt><dd>{mode}</dd>
+			{bs.firmwareVersion && <><dt>ファーム</dt><dd title={bs.firmwareVersion}>{bs.firmwareVersion}</dd></>}
 			<dt>設定ch</dt><dd>v{bs.protocolVersion}</dd>
 		</dl>
 	);
@@ -99,8 +104,8 @@ export function App() {
 						return (
 							<div key={item.page} className="navEntry">
 								{item.group && <div className="group">{item.group}</div>}
-								<button className={current === item.page ? 'active' : ''}
-									disabled={!bs.connected}
+								<button className={current === item.page && (bs.connected || item.offline) ? 'active' : ''}
+									disabled={!bs.connected && !item.offline}
 									onClick={() => setPage(item.page)}>
 									<item.icon />
 									<span>{item.label}</span>
@@ -143,7 +148,7 @@ export function App() {
 			</aside>
 
 			<main>
-				{!bs.connected ? (
+				{!bs.connected && !info.offline ? (
 					<ConnectScreen />
 				) : (
 					<>
@@ -151,7 +156,7 @@ export function App() {
 							<h2>{info.label}</h2>
 							<p>{info.desc}</p>
 						</div>
-						{bs.status.kind === 'err' && (
+						{bs.connected && bs.status.kind === 'err' && (
 							<div className="callout err"><span>{bs.status.text}</span></div>
 						)}
 						<div className="pageBody">
@@ -161,6 +166,7 @@ export function App() {
 							{current === 'calib' && <CalibrationPage />}
 							{current === 'stick' && <StickPage />}
 							{current === 'system' && <SystemPage />}
+							{current === 'firmware' && <FirmwarePage />}
 						</div>
 					</>
 				)}
