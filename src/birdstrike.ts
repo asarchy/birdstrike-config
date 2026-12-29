@@ -79,6 +79,7 @@ export const GP = {
 	r3Threshold: 19, r3ActiveHigh: 20, lightbarEnabled: 21,
 	lightbarBrightness: 23, lightbarColor: 24,
 	comboModeB1: 25, comboModeB2: 26, comboModeB3: 27, comboModeB4: 28,
+	autoInputMode: 29, // ch v7
 } as const;
 
 export const CURVE_PRESETS: Record<number, { label: string; pts: number[][] }> = {
@@ -455,6 +456,7 @@ class Birdstrike {
 	get isConverter() { return this.boardKind === BOARD_CONVERTER; }
 
 	// ch v5: カスタムカーブ 4 枠・オーバーサンプリング・角度キャリブレーション
+	get hasAutoMode() { return this.protocolVersion >= 7 && !this.isConverter; }
 	get hasV5() { return this.protocolVersion >= 5 && !this.isConverter; }
 
 	// 角度補正直前のスティックベクトル (-1..1)。角度キャリブレーション用 (ch v5)
@@ -618,9 +620,9 @@ class Birdstrike {
 		}
 	}
 
-	// mode: 0=通常再起動, 1=BOOTSEL (UF2書き込み), 2=webconfig
-	async reboot(mode: 0 | 1 | 2) {
-		const label = mode === 1 ? 'BOOTSEL' : mode === 2 ? 'webconfig' : '通常';
+	// mode: 0=通常再起動, 1=BOOTSEL (UF2書き込み), 2=webconfig, 3=接続先を判別し直す (ch v7)
+	async reboot(mode: 0 | 1 | 2 | 3) {
+		const label = mode === 1 ? 'BOOTSEL' : mode === 2 ? 'webconfig' : mode === 3 ? '判別' : '通常';
 		try {
 			await this.enqueue(() => this.sendReport([CMD_REBOOT, mode]));
 			this.setStatus(`${label} モードで再起動中…`, 'ok');

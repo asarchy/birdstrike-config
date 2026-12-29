@@ -43,6 +43,29 @@ function InputModeCard() {
 	);
 }
 
+// 電源オン時に接続先を見分けてモードを選ぶ (ch v7+)
+function AutoModeCard() {
+	useConfig();
+	if (!bs.hasAutoMode) return null;
+	return (
+		<div className="card">
+			<h3>接続先の自動判別</h3>
+			<CheckRow t={2} id={GP.autoInputMode} label="つないだときに自動で切り替える" />
+			<div className="row">
+				<label>今の接続先</label>
+				<ConfirmButton onConfirm={() => bs.reboot(3)} confirmText="もう一度押して再起動">判別し直す</ConfirmButton>
+			</div>
+			<div className="note">
+				PC は XInput、PS5 / PS4 は PS5 モード（ドングルがなければ PS4）、PS3 は PS3、Switch は Switch モードになります。
+				見分けられないときは前回のモードで起動します。接続が使えるまで数秒長くかかります。
+				モードのボタンを押しながらつなぐと、判別せずにそのモードで起動します。
+				つなぎ直すたびに判別するので、PC で XInput 以外を使い続けるときはオフにしてください。
+				オン・オフを変えたら「本体に保存」を押してください。
+			</div>
+		</div>
+	);
+}
+
 // Share+Options+ボタン長押しのモード切替コンボ割り当て (ch v3+)
 function ModeComboCard() {
 	useConfig();
@@ -113,6 +136,7 @@ export function SystemPage() {
 	return (
 		<div>
 			<InputModeCard />
+			<AutoModeCard />
 			<ModeComboCard />
 			{/* ライトバー・アナログボタン・ADC はパッド基板の実装。コンバーターには
 			    無いので出さない（設定できてしまうと誤解を招く） */}

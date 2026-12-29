@@ -75,6 +75,11 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				<h3>ジャンプ防止・スナップバック抑制</h3>
 				<SliderRow t={t} id={SP.rcFilterStrength} label="フィルタ強度" min={-500} max={500} />
 				<SliderRow t={t} id={SP.rcSnapback} label="スナップバック抑制" min={0} max={100} />
+				{bs.protocolVersion >= 7 && !bs.isConverter && (
+					<div className="note">
+						まず 20 くらいで試し、跳ね返りが残るときだけ上げてください。上げすぎると、素早く逆へ倒したときの出始めが遅れます。
+					</div>
+				)}
 				<SliderRow t={t} id={SP.rcVelocityMult100} label="速度係数" min={0} max={10} scale={100} step={0.05} />
 				<CheckRow t={t} id={SP.rcAdvanced} label="詳細モード（速度カーブ）" />
 				{advanced && (
