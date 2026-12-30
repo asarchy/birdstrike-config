@@ -41,7 +41,8 @@ const INPUT_MODES_V6: [number, string][] = [
 	[17, 'SInput'],
 	[3, 'キーボード'],
 ];
-const SEL_INFO = 0x00, SEL_RAW = 0x01, SEL_DUMP = 0x03, SEL_HOST = 0x04, SEL_STICKVEC = 0x06;
+const SEL_INFO = 0x00, SEL_RAW = 0x01, SEL_DUMP = 0x03, SEL_HOST = 0x04, SEL_STICKVEC = 0x06, SEL_INVALID = 0xff;
+const TRIES = 40, POLL_TRIES = 4; // 設定は必ず読み切る。ライブ値は次の周期に任せる
 
 // 基板の種類 (INFO byte 10)。コンバーターはスティックが USB ホストにつないだ
 // コントローラーから来るので、専用の画面が要る
@@ -252,8 +253,23 @@ class Birdstrike {
 		return new DataView(dv.buffer, dv.byteOffset + off, dv.byteLength - off);
 	}
 
-	private async select(...args: number[]) {
-		await this.sendReport([CMD_SELECT, ...args]);
+	// 読み出し対象の選択は本体に 1 つしかない。別のタブなどが同時に使うと選択を
+	// 奪われて違う応答が返るので、要求どおりの応答が来るまで読み直す。
+	// ファームが対応していない要求は null
+	private async request(tries: number, ...sel: number[]): Promise<DataView | null> {
+		let unsupported = 0;
+		for (let i = 0; i < tries; i++) {
+			if (i > 0) await new Promise((r) => setTimeout(r, Math.random() * 8));
+			await this.sendReport([CMD_SELECT, ...sel]);
+			const dv = await this.receiveReport();
+			const page = dv.getUint8(0);
+			// ダンプの応答には対象とページ番号も入っている
+			if (page === sel[0] && (page !== SEL_DUMP || (dv.getUint8(1) === sel[1] && dv.getUint8(2) === sel[2])))
+				return dv;
+			unsupported = page === SEL_INVALID ? unsupported + 1 : 0;
+			if (unsupported === 3) return null;
+		}
+		throw new Error('読み取れませんでした。ほかのタブやアプリでツールを開いていたら閉じてください');
 	}
 
 	// --- 設定値 ---
@@ -379,7 +395,12 @@ class Birdstrike {
 		for (const [t, id, idx, v] of this.settingsToRestore(b)) this.setParam(t, id, idx, v);
 		await this.enqueue(async () => {}); // 送信が終わるのを待つ
 		// 書けたかを読み直して確かめてから保存する
-		await this.reload();
+		try {
+			await this.reload();
+		} catch (e) {
+			this.setStatus(`設定を戻せたか確認できないため、保存していません。${(e as Error).message}`, 'err');
+			return;
+		}
 		const left = this.settingsToRestore(b).length;
 		await this.save();
 		if (left) this.setStatus(`${left} 件の設定を戻せませんでした`, 'err');
@@ -389,9 +410,8 @@ class Birdstrike {
 	private async dumpTarget(target: number): Promise<Map<string, number>> {
 		const out = new Map<string, number>();
 		for (let page = 0; page < 40; page++) {
-			await this.select(SEL_DUMP, target, page);
-			const dv = await this.receiveReport();
-			if (dv.getUint8(0) !== SEL_DUMP) break;
+			const dv = await this.request(TRIES, SEL_DUMP, target, page);
+			if (!dv) throw new Error('設定を読み取れませんでした');
 			const count = dv.getUint8(3);
 			for (let i = 0; i < count; i++) {
 				const o = 4 + i * 6;
@@ -407,9 +427,8 @@ class Birdstrike {
 		if (!this.device) return;
 		try {
 			await this.enqueue(async () => {
-				await this.select(SEL_RAW);
-				const dv = await this.receiveReport();
-				if (dv.getUint8(0) !== SEL_RAW) return;
+				const dv = await this.request(POLL_TRIES, SEL_RAW);
+				if (!dv) return;
 				this.live = {
 					valid: dv.getUint8(1) !== 0,
 					ch: Array.from({ length: 8 }, (_, i) => dv.getUint16(2 + i * 2, true)),
@@ -446,9 +465,8 @@ class Birdstrike {
 
 	private async pollHost() {
 		await this.enqueue(async () => {
-			await this.select(SEL_HOST);
-			const dv = await this.receiveReport();
-			if (dv.getUint8(0) !== SEL_HOST) return;
+			const dv = await this.request(POLL_TRIES, SEL_HOST);
+			if (!dv) return;
 			this.host = {
 				seen: dv.getUint8(1) !== 0,
 				hid: dv.getUint8(2) !== 0,
@@ -515,9 +533,8 @@ class Birdstrike {
 	async readStickVec(): Promise<{ valid: boolean; x: [number, number]; y: [number, number] } | null> {
 		if (!this.device || !this.hasV5) return null;
 		return this.enqueue(async () => {
-			await this.select(SEL_STICKVEC);
-			const dv = await this.receiveReport();
-			if (dv.getUint8(0) !== SEL_STICKVEC) return null;
+			const dv = await this.request(POLL_TRIES, SEL_STICKVEC);
+			if (!dv) return null;
 			const v = (o: number) => dv.getInt16(o, true) / 32767;
 			const x: [number, number] = [v(2), v(6)];
 			const y: [number, number] = [v(4), v(8)];
@@ -624,11 +641,9 @@ class Birdstrike {
 	async reload() {
 		this.setStatus('設定読込中…');
 		await this.enqueue(async () => {
-			await this.select(SEL_INFO);
-			const info = await this.receiveReport();
-			const magic = String.fromCharCode(
-				info.getUint8(1), info.getUint8(2), info.getUint8(3), info.getUint8(4));
-			if (info.getUint8(0) !== SEL_INFO || magic !== 'HMLC')
+			const info = await this.request(TRIES, SEL_INFO);
+			if (!info || String.fromCharCode(
+				info.getUint8(1), info.getUint8(2), info.getUint8(3), info.getUint8(4)) !== 'HMLC')
 				throw new Error('未対応のファームウェアです');
 			this.protocolVersion = info.getUint8(5);
 			this.inputMode = info.getUint8(9);
@@ -637,11 +652,22 @@ class Birdstrike {
 			this.firmwareVersion = '';
 			for (let i = 16; this.protocolVersion >= 7 && i < 48 && info.getUint8(i); i++)
 				this.firmwareVersion += String.fromCharCode(info.getUint8(i));
-			for (const t of [0, 1, 2]) this.state[t] = await this.dumpTarget(t);
+			// 途中で失敗したら、今ある値を残す
+			const next: Map<string, number>[] = [];
+			for (const t of [0, 1, 2]) next.push(await this.dumpTarget(t));
+			this.state = next;
 		});
 		this.snapshotBaseline();
 		this.emitConfig();
 		if (this.connected) this.setStatus(`接続中: ${this.deviceName} (ch v${this.protocolVersion})`, 'ok');
+	}
+
+	async refresh() {
+		try {
+			await this.reload();
+		} catch (e) {
+			this.setStatus((e as Error).message, 'err');
+		}
 	}
 
 	async disconnect() {

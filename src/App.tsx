@@ -125,7 +125,7 @@ export function App() {
 						<>
 							<DeviceInfo />
 							<div className="btnRow">
-								<button className="ghost" onClick={() => bs.reload()} title="本体から設定を読み直す">
+								<button className="ghost" onClick={() => bs.refresh()} title="本体から設定を読み直す">
 									<Icon.refresh /> 再読込
 								</button>
 								<button className="ghost" onClick={() => bs.disconnect()}>
