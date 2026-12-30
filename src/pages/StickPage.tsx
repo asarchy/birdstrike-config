@@ -331,7 +331,7 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 					</div>
 					<div className="note" style={{ color: now.ok ? 'var(--ok)' : 'var(--err)' }}>{now.msg}</div>
 					<div className="row">
-						<button className="primary" onClick={recordNow} disabled={now.held < ANGLE_CAL_MANUAL_MIN}>今の角度で記録</button>
+						<button className="primary" onClick={recordNow} disabled={now.held < ANGLE_CAL_MANUAL_MIN}>現在の角度で記録</button>
 						<button onClick={cancel}>キャンセル</button>
 					</div>
 				</>
@@ -396,7 +396,7 @@ function RangeMeters({ m }: { m: { ctrX: number; ctrY: number; mnX: number; mxX:
 					</div>
 				);
 			})}
-			<div className="rmNow mono dim">今の値 X {m.curX} / Y {m.curY}</div>
+			<div className="rmNow mono dim">現在の値 X {m.curX} / Y {m.curY}</div>
 		</div>
 	);
 }

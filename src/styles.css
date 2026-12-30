@@ -266,6 +266,34 @@ label.switch input:focus-visible + .track { outline: 2px solid var(--accent); ou
 	background: var(--panel2); border-radius: 5px; padding: 2px;
 }
 
+/* モード切り替えボタン */
+.comboHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+.comboHead h3 { margin: 0; }
+.comboHead span { color: var(--muted); font-size: 12px; }
+.comboHead kbd {
+	font-family: inherit; font-size: 11px; color: var(--text); background: var(--panel3);
+	border: 1px solid var(--border2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px;
+}
+.comboGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(240px, 34%), 1fr)); gap: 10px; }
+.combo {
+	display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+	background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+}
+.combo svg {
+	flex: 0 0 34px; height: 34px; padding: 6px; border-radius: 50%; background: var(--panel);
+	border: 1px solid var(--border2); fill: none; stroke: currentColor; stroke-width: 2.4;
+	stroke-linecap: round; stroke-linejoin: round;
+}
+.combo.cross { color: #6f9df0; }
+.combo.circle { color: #ef6b6b; }
+.combo.square { color: #d983c4; }
+.combo.triangle { color: #35b58c; }
+.combo select {
+	flex: 1; min-width: 0; background: var(--panel); color: var(--text); font-family: inherit;
+	border: 1px solid var(--border); border-radius: 5px; padding: 6px;
+}
+.combo select.dirty { border-color: var(--accent2); }
+
 table.pts { border-collapse: collapse; width: 100%; margin-top: 6px; }
 table.pts th { color: var(--muted); font-weight: normal; font-size: 12px; padding: 2px 4px; }
 table.pts td { padding: 2px 4px; text-align: center; }

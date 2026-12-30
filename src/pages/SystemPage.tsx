@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { bs, useConfig, useLive, GP } from '../birdstrike';
 import { SliderRow, NumberRow, CheckRow, ConfirmButton } from '../components/Controls';
 
@@ -44,38 +44,45 @@ function AutoModeCard() {
 			<h3>接続先の自動判別</h3>
 			<CheckRow t={2} id={GP.autoInputMode} label="自動で切り替える" />
 			<div className="row">
-				<label>今の接続先</label>
+				<label>現在の接続先</label>
 				<ConfirmButton onConfirm={() => bs.reboot(3)} confirmText="もう一度押して再起動">判別し直す</ConfirmButton>
 			</div>
 		</div>
 	);
 }
 
+const FACE_BUTTONS: { id: number; name: string; cls: string; shape: ReactNode }[] = [
+	{ id: GP.comboModeB1, name: '×', cls: 'cross', shape: <path d="M6 6l12 12M18 6L6 18" /> },
+	{ id: GP.comboModeB2, name: '○', cls: 'circle', shape: <circle cx="12" cy="12" r="7" /> },
+	{ id: GP.comboModeB3, name: '□', cls: 'square', shape: <rect x="5.5" y="5.5" width="13" height="13" /> },
+	{ id: GP.comboModeB4, name: '△', cls: 'triangle', shape: <path d="M12 4.5l7.5 13h-15z" /> },
+];
+
 // Share+Options+ボタン長押しのモード切替コンボ割り当て (ch v3+)
 function ModeComboCard() {
 	useConfig();
 	if (bs.protocolVersion < 3) return null;
-	const rows: [string, number][] = [
-		['× (クロス)', GP.comboModeB1],
-		['〇 (サークル)', GP.comboModeB2],
-		['□ (スクエア)', GP.comboModeB3],
-		['△ (トライアングル)', GP.comboModeB4],
-	];
 	return (
 		<div className="card">
-			<h3>{bs.sharedModeTable ? 'ボタンごとのモード' : 'モード切替コンボ'}</h3>
-			{rows.map(([label, id]) => (
-				<div className="row" key={id}>
-					<label>{label}</label>
-					<select value={bs.getVal(2, id)}
-						onChange={(e) => bs.setParam(2, id, 0, +e.target.value)}>
-						<option value={-1}>無効</option>
-						<ModeOptions value={bs.getVal(2, id)} />
-					</select>
-				</div>
-			))}
-			<div className="note">
-				Share + Options + ボタンを 4 秒長押し
+			<div className="comboHead">
+				<h3>モード切り替えボタン</h3>
+				<span><kbd>Share</kbd> + <kbd>Options</kbd> + ボタンを 4 秒長押し</span>
+			</div>
+			<div className="comboGrid">
+				{FACE_BUTTONS.map(({ id, name, cls, shape }) => {
+					const v = bs.getVal(2, id);
+					return (
+						<label className={`combo ${cls}`} key={id}>
+							<svg viewBox="0 0 24 24" aria-hidden="true">{shape}</svg>
+							<select aria-label={`${name} ボタンのモード`} value={v}
+								className={v !== bs.savedVal(2, id) ? 'dirty' : ''}
+								onChange={(e) => bs.setParam(2, id, 0, +e.target.value)}>
+								<option value={-1}>無効</option>
+								<ModeOptions value={v} />
+							</select>
+						</label>
+					);
+				})}
 			</div>
 		</div>
 	);

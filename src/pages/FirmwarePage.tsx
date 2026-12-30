@@ -203,7 +203,7 @@ export function FirmwarePage() {
 			)}
 			<InstallCard />
 			<div className="card">
-				<h3>今のファームウェア</h3>
+				<h3>現在のファームウェア</h3>
 				<p>{!bs.connected ? '接続すると表示します。'
 					: bs.firmwareVersion || `古いバージョンのため読み取れません（設定ch v${bs.protocolVersion}）。`}</p>
 				<div className="note">
