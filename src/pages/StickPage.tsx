@@ -18,7 +18,7 @@ function BasicSection({ t }: { t: 0 | 1 }) {
 				<div className="hr" />
 				<SliderRow t={t} id={SP.diagScaleX} label="対角スケール X" min={0} max={100} />
 				<SliderRow t={t} id={SP.diagScaleY} label="対角スケール Y" min={0} max={100} />
-				<div className="note">対角スケール: 0 = 真円, 100 = 四角（橙の枠 = 出力の到達範囲としてライブに表示）</div>
+				<div className="note">対角スケールは 0 で真円、100 で四角になります。</div>
 			</div>
 			<div className="card">
 				<h3>デッドゾーン（%）</h3>
@@ -38,7 +38,7 @@ function CurveSection({ t }: { t: 0 | 1 }) {
 	const preset = bs.getVal(t, SP.curvePreset);
 	const isCustom = preset >= 5;
 	if (bs.hasV5) {
-		// ch v5: カスタム 4 枠、0.1% 単位 (FireBird A* と同じ)
+		// ch v5: カスタム 4 枠、0.1% 単位
 		const slot = Math.min(Math.max(preset - 5, 0), 3);
 		return (
 			<div className="card">
@@ -49,7 +49,6 @@ function CurveSection({ t }: { t: 0 | 1 }) {
 						base={slot * CURVE_SLOT_POINTS} countIdx={slot} scale={10} step={0.1}
 						maxPts={CURVE_SLOT_POINTS} countLabel="ポイント数" xLabel="入力 %" yLabel="出力 %" />
 				)}
-				<div className="note">座標は 0.0〜100.0% を 0.1% 単位で指定できます。</div>
 			</div>
 		);
 	}
@@ -77,7 +76,7 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				<SliderRow t={t} id={SP.rcSnapback} label="スナップバック抑制" min={0} max={100} />
 				{bs.protocolVersion >= 7 && !bs.isConverter && (
 					<div className="note">
-						まず 20 くらいで試し、跳ね返りが残るときだけ上げてください。上げすぎると、素早く逆へ倒したときの出始めが遅れます。
+						目安は 20 です。上げすぎると、素早く逆へ倒したときの反応が遅れます。
 					</div>
 				)}
 				<SliderRow t={t} id={SP.rcVelocityMult100} label="速度係数" min={0} max={10} scale={100} step={0.05} />
@@ -94,8 +93,7 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				<NumberRow t={t} id={SP.noiseY} label="ノイズ幅 Y (raw)" min={0} max={3276} />
 				<NoiseMeasureButton t={t} />
 				<div className="note">
-					ノイズ幅以内の変動を静止とみなして出力をホールドします。値が大きすぎると
-					スティックが動かなくなるので、計測ボタンで実測するのが確実です。ノイズ幅の上限は 5% です。
+					ノイズ幅以内の動きを無視します。広すぎるとスティックが動かなくなるので、計測ボタンで設定してください。
 				</div>
 			</div>
 			<div className="card">
@@ -103,7 +101,7 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				{bs.hasV5 && (
 					<>
 						<SelectRow t={t} id={SP.oversampling} label="オーバーサンプリング" options={OVERSAMPLING} />
-						<div className="note">ADC の読み取り値を移動平均して静止時のブレを減らします。平均する回数を増やすほど、わずかに遅延が増えます（16 回で約 1.3ms）。</div>
+						<div className="note">静止時のブレを減らします。回数を増やすと遅延も増えます（16 回で約 1.3ms）。</div>
 					</>
 				)}
 				<SliderRow t={t} id={SP.resolution} label="出力分解能 (0=無制限)" min={0} max={128} />
@@ -182,7 +180,7 @@ function AngleMapTable({ t }: { t: 0 | 1 }) {
 					))}
 				</tbody>
 			</table>
-			<div className="note">角度は度で指定します。入力角が吸着幅の中に入ると、出力角に吸着します。</div>
+			<div className="note">入力角が吸着幅に入ると、出力角に合わせます。</div>
 		</div>
 	);
 }
@@ -199,7 +197,7 @@ function AngleSection({ t }: { t: 0 | 1 }) {
 				<AngleMapTable t={t} />
 			</div>
 			{bs.hasV5 && (
-				<div className="note">8 方向の角度マップを自動で作るには「キャリブレーション」ページを使ってください。</div>
+				<div className="note">角度マップは「キャリブレーション」で自動作成できます。</div>
 			)}
 		</>
 	);
@@ -283,17 +281,17 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 					setNow({ mag, ang, spread, held: w.length, msg, ok });
 				if (mag < ANGLE_CAL_MIN_MAG) { w.length = 0; live(0, 'もっと倒してください'); return; }
 				const near = accRef.current.find((a) => Math.abs(angDiff(ang, a)) < ANGLE_CAL_MIN_SEP);
-				if (near !== undefined) { w.length = 0; live(0, '記録済みの方向と同じです。次の方向へ倒してください'); return; }
+				if (near !== undefined) { w.length = 0; live(0, '記録済みです。次の方向へ倒してください'); return; }
 				w.push(ang);
 				if (w.length > ANGLE_CAL_STABLE) w.shift();
 				const spread = circSpread(w);
 				if (spread > ANGLE_CAL_SPREAD) {
 					// 揺れたら古いサンプルを捨てて数え直す
 					while (w.length > 1 && circSpread(w) > ANGLE_CAL_SPREAD) w.shift();
-					live(spread, 'ぶれています。そのまま止めてください');
+					live(spread, 'ぶれています。止めてください');
 					return;
 				}
-				if (w.length < ANGLE_CAL_STABLE) { live(spread, '止めたまま待ってください', true); return; }
+				if (w.length < ANGLE_CAL_STABLE) { live(spread, 'そのまま待ってください', true); return; }
 				record(dir, circMean(w));
 			} finally {
 				busy.current = false;
@@ -333,8 +331,7 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 			{step === -1 && (
 				<>
 					<div className="note">
-						スティックを 8 方向それぞれに倒し切って、各方向で 0.5 秒ほど止めます。測った角度が
-						正確な 45 度刻みになるよう、角度マップ（8 点）を書き込みます。今の角度マップは上書きされます。
+						スティックを 8 方向に倒し切り、それぞれ 0.5 秒ほど止めます。今の角度マップは上書きされます。
 					</div>
 					<div className="row"><label></label><button onClick={() => run(0, [])}>開始</button></div>
 				</>
@@ -342,8 +339,7 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 			{step >= 0 && step < 8 && (
 				<>
 					<div className="note">
-						<b>{CAL_DIRS[step]}</b>に倒し切って止めてください（{step + 1} / 8）。止まると自動で次へ進みます。
-						自動で進まないときは、倒したまま「今の角度で記録」を押してください。
+						<b>{CAL_DIRS[step]}</b>に倒し切って止めてください（{step + 1} / 8）。進まないときは「今の角度で記録」を押してください。
 					</div>
 					<div className="vals">
 						{'大きさ ' + (now.mag * 100).toFixed(0) + '%  角度 ' + now.ang.toFixed(1) + '°  ぶれ ' +
@@ -369,10 +365,10 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 					</table>
 					{!distinct ? (
 						<div className="note" style={{ color: 'var(--err)' }}>
-							8 方向が区別できませんでした（同じ方向が 2 回測られています）。やり直してください。
+							同じ方向が 2 回記録されています。やり直してください。
 						</div>
 					) : (
-						<div className="note">最大のずれは {maxErr.toFixed(2)}° です。書き込んだあと、ライブビューで確認して「本体に保存」してください。</div>
+						<div className="note">最大のずれは {maxErr.toFixed(2)}° です。</div>
 					)}
 					<div className="row">
 						<button className="primary" onClick={write} disabled={!distinct}>書き込み</button>
@@ -526,7 +522,7 @@ export function CalibrationWizard({ t }: { t: 0 | 1 }) {
 		bs.setParam(t, SP.calCenterY, 0, m.ctrY);
 		bs.setParam(t, SP.calMaxY, 0, m.mxY);
 		setPhase('idle');
-		setProgress('書き込みました。ライブビューで確認して「本体に保存」してください。');
+		setProgress('書き込みました。「本体に保存」を押してください。');
 	};
 
 	const cancel = () => { stop(); setPhase('idle'); setProgress(''); };
@@ -547,7 +543,6 @@ export function CalibrationWizard({ t }: { t: 0 | 1 }) {
 			<div className="card">
 				<h3>自動キャリブレーション</h3>
 				<div className="note">
-					コンバーターではスティックの値は接続したコントローラーから来るため、ここでは計測できません。
 					サイドバーの「キャリブレーション」を使ってください。
 				</div>
 			</div>
@@ -567,8 +562,7 @@ export function CalibrationWizard({ t }: { t: 0 | 1 }) {
 			{phase === 'range' && (
 				<>
 					<div className="note">
-						スティックを全方向で端まで倒しながら、外周に沿ってゆっくり数回回してください。
-						4 方向のゲージがすべて緑になったら「計測終了」を押します。
+						スティックを端まで倒したまま、ゆっくり数回回してください。ゲージがすべて緑になったら「計測終了」を押します。
 					</div>
 					<RangeMeters m={m} />
 					<div className="row">
@@ -581,23 +575,18 @@ export function CalibrationWizard({ t }: { t: 0 | 1 }) {
 				<>
 					{cause === 'stalled' ? (
 						<div className="note" style={{ color: 'var(--err)' }}>
-							計測中にコントローラーからデータが届いていませんでした。
-							ほかのタブやウィンドウでもツールを開いていたら閉じて、再接続してからやり直してください。
+							計測中にデータが届きませんでした。ほかのタブでツールを開いていたら閉じて、再接続してください。
 						</div>
 					) : cause === 'still' ? (
 						<div className="note" style={{ color: 'var(--err)' }}>
-							スティックを動かしても値がほとんど変化しませんでした
-							（X {m.rawMinX}〜{m.rawMaxX} / Y {m.rawMinY}〜{m.rawMaxY}）。
-							ライブビューの raw 値がスティックに合わせて動くか確認してください。動かない場合は
-							このスティックの ADC チャンネル設定が合っていない可能性があります。
+							スティックを動かしても値が変わりませんでした（X {m.rawMinX}〜{m.rawMaxX} / Y {m.rawMinY}〜{m.rawMaxY}）。ADC チャンネル設定を確認してください。
 						</div>
 					) : cause === 'narrow' ? (
 						<div className="note" style={{ color: 'var(--err)' }}>
-							端まで倒せていない方向があります: {bad.map(([name]) => name).join(', ')}
-							（中央から {CAL_MIN_SPAN} カウント未満）。その方向にしっかり端まで倒してやり直してください。
+							端まで倒せていない方向があります（{bad.map(([name]) => name).join(', ')}）。やり直してください。
 						</div>
 					) : (
-						<div className="note">この値を書き込みます。よければ「書き込み」を押してください。</div>
+						<div className="note">この値を書き込みます。</div>
 					)}
 					<div className="row">
 						<button className="primary" onClick={write} disabled={bad.length > 0}>書き込み</button>
@@ -620,9 +609,6 @@ export function CalibrationRawCard({ t }: { t: 0 | 1 }) {
 			<NumberRow t={t} id={SP.calMinY} label="Y 最小" min={0} max={65535} />
 			<NumberRow t={t} id={SP.calCenterY} label="Y 中央" min={0} max={65535} />
 			<NumberRow t={t} id={SP.calMaxY} label="Y 最大" min={0} max={65535} />
-			<div className="note">
-				ライブビューの raw 値を見ながら、中央と四方に倒し切った値を直接入力することもできます。
-			</div>
 		</div>
 	);
 }

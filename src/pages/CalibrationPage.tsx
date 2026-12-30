@@ -20,14 +20,14 @@ export function CalibrationPage() {
 			<div className="stickWrap">
 				<div className="stickContent" key={stick}>
 					<ol className="calFlow">
-						<li><b>範囲</b>中央と倒し切った位置を測り、スティックの可動範囲を合わせます。</li>
-						{bs.hasV5 && <li><b>角度</b>8 方向に倒して、斜めや上下左右がずれないよう角度を補正します。</li>}
-						<li><b>保存</b>ライブビューで確認して「本体に保存」を押します。</li>
+						<li><b>範囲</b>スティックの可動範囲を測ります。</li>
+						{bs.hasV5 && <li><b>角度</b>8 方向のずれを補正します。</li>}
+						<li><b>保存</b>「本体に保存」を押します。</li>
 					</ol>
 					<CalibrationWizard t={stick} />
 					{bs.hasV5 && <AngleCalWizard t={stick} />}
 					<details className="advanced">
-						<summary>手動で調整する（raw 16bit 値）</summary>
+						<summary>手動で調整する（raw 値）</summary>
 						<CalibrationRawCard t={stick} />
 					</details>
 				</div>

@@ -65,8 +65,7 @@ export function ScopePage() {
 			<AxisChart stick={stick} axis="x" />
 			<AxisChart stick={stick} axis="y" />
 			<div className="note">
-				灰 = 生値（キャリブレーション適用後） / 青 = 実際の出力。直近 30 秒を表示します。
-				スナップバックの跳ね返りやRCフィルタの遅れ・ジッターの効き具合がここで確認できます。
+				灰色が生値（キャリブレーション後）、青が出力です。直近 30 秒を表示します。
 			</div>
 		</div>
 	);

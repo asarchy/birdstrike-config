@@ -30,10 +30,7 @@ export function GatePage() {
 		<>
 			<div className="card">
 				<p className="note">
-					スティックのゲートは真円ではなく角張っていて、その形は機種ごとに違います。実測した半径で
-					割ることで、<strong>どの方向でも・どの機種でも「いっぱいまで倒す = 最大出力」</strong>に揃います。
-					角張った出力が欲しい場合は、そのうえで各スティックの<strong>対角スケール</strong>で作ってください。
-					キャリブレーションの結果は <span className="mono">VID:PID</span> ごとに保存され、挿し替えるだけで切り替わります。
+					どの方向でも、いっぱいまで倒すと最大出力になるように補正します。結果はコントローラーの機種（VID:PID）ごとに保存します。
 				</p>
 			</div>
 
@@ -81,11 +78,11 @@ export function GatePage() {
 						<ol className="steps">
 							<li className={phase === 'center' ? 'now' : centered || phase === 'done' ? 'done' : ''}>
 								<strong>スティックから手を離す</strong>
-								<span>中心とノイズを測ります（一瞬です）</span>
+								<span>中心を測ります</span>
 							</li>
 							<li className={phase === 'sweep' ? 'now' : phase === 'done' ? 'done' : ''}>
 								<strong>ゲートに沿ってゆっくり 2〜3 周</strong>
-								<span>外周に押し当てたまま、ゆっくり回してください</span>
+								<span>外周に押し当てたまま回します</span>
 							</li>
 							<li className={phase === 'done' ? 'now' : ''}>
 								<strong>保存</strong>
@@ -115,7 +112,7 @@ export function GatePage() {
 
 						{h.calActive && h.coverage < 100 && (
 							<p className="note">
-								赤く残っている扇の方向がまだ測れていません。その向きにスティックを倒して外周をなぞってください。
+								赤い方向はまだ測れていません。その方向に倒して外周をなぞってください。
 							</p>
 						)}
 					</div>
@@ -141,8 +138,7 @@ export function GatePage() {
 							</tbody>
 						</table>
 						<p className="note">
-							1.000 が公称フルスケールです。角張ったスティックほど対角（45°方向）が
-							1.000 を超え、最大 1.414 まで出ます。
+							1.000 がフルスケールです。対角は最大 1.414 になります。
 						</p>
 					</div>
 				</div>

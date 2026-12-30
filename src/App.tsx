@@ -20,22 +20,22 @@ interface NavItem {
 
 const NAV: NavItem[] = [
 	{ page: 'live', label: 'ライブビュー', icon: Icon.live, group: 'モニター',
-		desc: 'スティックとトリガーの今の状態を表示します。設定の効き方をその場で確認できます。' },
+		desc: 'スティックとトリガーの今の状態を表示します。' },
 	{ page: 'scope', label: '波形ビュー', icon: Icon.wave,
-		desc: '入力と出力の変化を時間に沿って表示します。フィルタの効き具合や遅れを見るのに使います。' },
+		desc: '入力と出力の変化を時間に沿って表示します。' },
 	// コンバーター (スティックが USB ホスト側のコントローラーから来る基板) の
 	// ときだけ意味がある画面。パッドに対しては出さない
 	{ page: 'controller', label: 'コントローラー', icon: Icon.usb, group: 'コンバーター', converterOnly: true,
-		desc: 'つないでいるコントローラーが正しく認識されているかを確認します。' },
+		desc: 'つないだコントローラーが認識されているかを確認します。' },
 	{ page: 'stick', label: 'スティック', icon: Icon.stickL, group: '設定', targets: [0, 1],
-		desc: '感度・デッドゾーン・補正など、スティックの効き方を調整します。' },
+		desc: '感度、デッドゾーン、補正を設定します。' },
 	{ page: 'calib', label: 'キャリブレーション', icon: Icon.gate,
-		desc: 'スティックの個体差を測って補正します。初めて使うとき、部品を交換したとき、まっすぐ倒しているのにずれるときに行います。' },
+		desc: 'スティックの個体差を補正します。' },
 	{ page: 'system', label: 'システム', icon: Icon.gear, targets: [2],
-		desc: '入力モードの切り替え、ライトバー、再起動など本体全体の設定です。' },
+		desc: '入力モードやライトバーを設定します。' },
 	// 書き込み中は本体が消えるので、未接続でも開ける
 	{ page: 'firmware', label: 'ファームウェア', icon: Icon.chip, offline: true,
-		desc: '更新履歴を見たり、好きなバージョンを入れたりできます。' },
+		desc: '更新履歴を見て、選んだバージョンをインストールします。' },
 ];
 
 type Theme = 'system' | 'dark' | 'light';
@@ -175,7 +175,7 @@ export function App() {
 					<div className={`saveBar ${dirty > 0 ? 'show' : ''}`} aria-hidden={dirty === 0}>
 						<div className="saveText">
 							<strong>未保存の変更が {dirty} 件あります</strong>
-							<span>変更はすでに本体に反映されています。保存しないと、電源を切ったときに元に戻ります。</span>
+							<span>保存しないと、電源を切ったときに元に戻ります。</span>
 						</div>
 						<ConfirmButton className="ghost" onConfirm={() => bs.discard()}
 							confirmText="もう一度押して破棄">

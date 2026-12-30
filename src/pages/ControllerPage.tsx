@@ -29,38 +29,38 @@ export function ControllerPage() {
 	if (!h.seen) {
 		verdict = {
 			kind: 'err',
-			title: 'コントローラーが見えていません',
-			body: 'USB スタックまで届いていません。入力ポートに挿さっているか、ハブの給電（500mA を 3 ポートで共有）を確認してください。',
+			title: 'コントローラーが見つかりません',
+			body: '接続とハブの給電を確認してください。',
 		};
 	} else if (h.driver === DRV.AUTH_DONGLE) {
 		verdict = {
 			kind: 'ok',
-			title: '認証ドングルとして認識',
-			body: '入力用ではなく PS4/PS5 の認証に使われます。操作用のコントローラーは別のポートに挿してください。',
+			title: '認証ドングルとして認識しています',
+			body: '操作用のコントローラーは別のポートにつないでください。',
 		};
 	} else if (h.driver === DRV.BUSY) {
 		verdict = {
 			kind: 'warn',
 			title: '別のコントローラーが使用中',
-			body: '同時に扱えるのは 1 台だけです。使わない方を抜いてください。',
+			body: '同時に使えるのは 1 台です。',
 		};
 	} else if (h.driver === DRV.NONE) {
 		verdict = h.hid
 			? {
 				kind: 'err',
-				title: '対応していないコントローラー',
-				body: 'Joystick / Gamepad として名乗っていないか、X/Y 軸が見つかりませんでした。',
+				title: '対応していないコントローラーです',
+				body: 'ゲームパッドとして認識できません。',
 			}
 			: {
 				kind: 'err',
 				title: 'XInput として認識できません',
-				body: 'ベンダークラス（XInput 系）で来ていますが XBOX360 と判定されませんでした。Xbox One 系は未対応です。',
+				body: 'Xbox One 系は未対応です。',
 			};
 	} else {
 		verdict = {
 			kind: 'ok',
-			title: `${DRIVERS[h.driver] ?? '不明なドライバ'} として動作中`,
-			body: 'このコントローラーの入力に整形がかかります。「キャリブレーション」でゲートの形を測ると、操作感を他の機種と揃えられます。',
+			title: `${DRIVERS[h.driver] ?? '不明なドライバ'} として動作しています`,
+			body: '「キャリブレーション」でゲートを測ってください。',
 		};
 	}
 
@@ -89,9 +89,6 @@ export function ControllerPage() {
 
 			<div className="card">
 				<h3>整形前の生値</h3>
-				<p className="note">
-					コントローラーが送ってきたそのままの値です。整形の効果を見るときは「ライブビュー」と見比べてください。
-				</p>
 				<table className="kv">
 					<tbody>
 						<tr><th>左スティック</th><td className="mono">{h.raw.lx} , {h.raw.ly}</td></tr>

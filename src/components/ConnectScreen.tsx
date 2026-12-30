@@ -60,21 +60,20 @@ export function ConnectScreen() {
 				<GateArt />
 				<h2>コントローラーを接続</h2>
 				<p className="lead">
-					BirdStrike を USB でつなぎ、下のボタンから接続してください。<br />
-					設定はその場で反映され、ゲームを止めずに調整できます。
+					USB でつなぎ、下のボタンを押してください。
 				</p>
 			</div>
 
 			{!hid && (
 				<div className="callout err">
 					<strong>このブラウザでは使えません</strong>
-					<span>WebHID に対応した Chrome または Edge（パソコン版）で開いてください。</span>
+					<span>パソコン版の Chrome か Edge で開いてください。</span>
 				</div>
 			)}
 
 			{hid && known.length > 0 && (
 				<div className="deviceList">
-					<div className="sectionLabel">前回許可したデバイス</div>
+					<div className="sectionLabel">以前に許可したデバイス</div>
 					{known.map((d, i) => (
 						<button key={i} className="deviceCard" disabled={bs.connecting}
 							onClick={() => bs.connect(d)}>
@@ -99,19 +98,18 @@ export function ConnectScreen() {
 				<div className="card">
 					<h3>接続のしかた</h3>
 					<ol className="howto">
-						<li>コントローラーを USB ケーブルでパソコンにつなぎます。</li>
+						<li>コントローラーを USB でパソコンにつなぎます。</li>
 						<li>「デバイスを選んで接続」を押します。</li>
-						<li>ブラウザのダイアログで <b>BirdStrike</b> を選び、「接続」を押します（XInput 以外のモードでは、そのモードの機器名で表示されます）。</li>
+						<li><b>BirdStrike</b> を選びます。モードによっては別の名前で表示されます。</li>
 					</ol>
-					<div className="note">2 回目からは上の一覧から 1 クリックで接続できます。</div>
 				</div>
 				<div className="card">
 					<h3>うまくいかないとき</h3>
 					<ul className="tips">
-						<li>ダイアログに出てこないときは、ケーブルがデータ通信に対応しているかを確かめるか、別の USB ポートで試してください。</li>
-						<li>ファームウェアの更新後や別の入力モードでは、前回許可していても一覧に出ないことがあります。「デバイスを選んで接続」から選び直してください。</li>
-						<li><b>PS5</b> モードではツールに接続できません。Share + Options + × などのモード切替コンボで、別のモードに切り替えてください。</li>
-						<li>ファームウェアが古いと一部の機能が使えません。左の「ファームウェア」から最新版に更新してください。</li>
+						<li>一覧に出ないときは、データ通信に対応したケーブルか別の USB ポートを試してください。</li>
+						<li>更新やモード変更のあとは、デバイスを選び直してください。</li>
+						<li>PS5 モードでは接続できません。Share + Options + × などで別のモードに切り替えてください。</li>
+						<li>使えない機能があるときは、左の「ファームウェア」から更新してください。</li>
 					</ul>
 				</div>
 			</div>

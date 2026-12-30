@@ -100,7 +100,7 @@ class FirmwareStore {
 	loadBackup(text: string) {
 		const b = JSON.parse(text) as SettingsBackup;
 		if (b?.format !== 'birdstrike-settings' || !b.values || typeof b.values !== 'object')
-			throw new Error('設定の控えではないファイルです');
+			throw new Error('設定のバックアップではありません');
 		this.backup = b;
 		this.emit();
 	}
@@ -145,7 +145,7 @@ class FirmwareStore {
 			return;
 		}
 		if (!(await isBootDrive(dir))) {
-			this.error = '選んだ場所は RPI-RP2 ドライブではありません。もう一度選んでください。';
+			this.error = '選んだ場所は RPI-RP2 ドライブではありません。';
 			this.emit();
 			return;
 		}
@@ -170,7 +170,7 @@ class FirmwareStore {
 			await new Promise((r) => setTimeout(r, 500));
 		}
 		if (this.step !== 'writing') return;
-		this.error = `書き込みが終わりませんでした${failure && ` (${failure})`}。もう一度試すか、下の手動の方法を使ってください。`;
+		this.error = `書き込めませんでした${failure && ` (${failure})`}。もう一度試すか、手動で書き込んでください。`;
 		this.step = 'drive';
 		this.emit();
 	}

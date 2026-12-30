@@ -21,7 +21,7 @@ const INPUT_MODES_V5: [number, string][] = [
 	[0, 'XInput (PC)'],
 	[4, 'PS4'],
 	[13, 'PS5'],
-	[16, 'PS5 GNSドングル (P5General・PS5専用/ツール接続不可)'],
+	[16, 'P5General（ツール接続不可）'],
 	[1, 'Nintendo Switch'],
 	[15, 'Switch Pro'],
 	[2, 'PS3'],
@@ -91,7 +91,7 @@ export const CURVE_PRESETS: Record<number, { label: string; pts: number[][] }> =
 	5: { label: 'カスタム (Custom)', pts: [] },
 };
 
-// ch v5 以降: カスタムは 4 枠 (FireBird A* と同じく 5..8)
+// ch v5 以降: カスタムは 4 枠 (5..8)
 export const CURVE_PRESETS_V5: [number, string][] = [
 	...Object.entries(CURVE_PRESETS).filter(([v]) => +v < 5).map(([v, p]) => [+v, p.label] as [number, string]),
 	[5, 'カスタム 1'], [6, 'カスタム 2'], [7, 'カスタム 3'], [8, 'カスタム 4'],
@@ -308,7 +308,7 @@ class Birdstrike {
 			if (Birdstrike.STICK_LOCAL_IDS.has(id)) continue;
 			if (this.getVal(to, id, idx) !== v) this.setParam(to, id, idx, v);
 		}
-		this.setStatus(`${from === 0 ? '左' : '右'}スティックの設定を${to === 0 ? '左' : '右'}にコピーしました`, 'ok');
+		this.setStatus(`${from === 0 ? '左 → 右' : '右 → 左'} にコピーしました`, 'ok');
 	}
 
 	// ターゲット単位の未保存数 (0/1 = スティック, 2 = 全体設定)
@@ -342,7 +342,7 @@ class Birdstrike {
 				}
 			}
 		}
-		this.setStatus('未保存の変更を破棄しました', 'ok');
+		this.setStatus('変更を破棄しました', 'ok');
 	}
 
 	// --- 設定の控え ---
@@ -531,28 +531,28 @@ class Birdstrike {
 	async calStart(stick: 0 | 1) {
 		try {
 			await this.enqueue(() => this.sendReport([CMD_CAL_START, stick]));
-			this.setStatus('キャリブレーション中: スティックから手を離してください');
+			this.setStatus('スティックから手を離してください');
 		} catch (e) {
-			this.setStatus(`キャリブレーションを開始できませんでした: ${(e as Error).message}`, 'err');
+			this.setStatus(`開始できませんでした: ${(e as Error).message}`, 'err');
 		}
 	}
 
 	async calAbort() {
 		await this.enqueue(() => this.sendReport([CMD_CAL_ABORT]))
 			.catch(() => {});
-		this.setStatus('キャリブレーションを中止しました');
+		this.setStatus('中止しました');
 	}
 
 	// 全方向が埋まっていないとファーム側が保存を拒否する
 	async calSave(): Promise<boolean> {
 		if (this.host.coverage < 100) {
-			this.setStatus('まだ測れていない方向があります', 'err');
+			this.setStatus('未測定の方向があります', 'err');
 			return false;
 		}
 		await this.enqueue(() => this.sendReport([CMD_CAL_SAVE]))
 			.catch((e) => this.setStatus(`保存に失敗: ${e.message}`, 'err'));
 		this.snapshotBaseline();
-		this.setStatus('キャリブレーションを保存しました', 'ok');
+		this.setStatus('保存しました', 'ok');
 		return true;
 	}
 
@@ -571,7 +571,7 @@ class Birdstrike {
 	// device 省略時はブラウザのデバイス選択ダイアログを出す
 	async connect(device?: HIDDevice) {
 		if (!navigator.hid) {
-			this.setStatus('WebHID 非対応ブラウザです（Chrome / Edge を使用）', 'err');
+			this.setStatus('Chrome か Edge で開いてください', 'err');
 			return;
 		}
 		if (this.connecting) return;
@@ -613,7 +613,7 @@ class Birdstrike {
 		this.deviceName = this.device.productName;
 		if (this.protocolVersion < Birdstrike.REQUIRED_VERSION) {
 			this.setStatus(
-				`接続中: ${this.deviceName} — ファームが古いです (ch v${this.protocolVersion}, 要 v${Birdstrike.REQUIRED_VERSION}): モード切替・再起動は動きません`,
+				`ファームウェアが古いため、モード切替と再起動は使えません (ch v${this.protocolVersion})`,
 				'err');
 		} else {
 			this.setStatus(`接続中: ${this.deviceName} (ch v${this.protocolVersion})`, 'ok');
@@ -629,7 +629,7 @@ class Birdstrike {
 			const magic = String.fromCharCode(
 				info.getUint8(1), info.getUint8(2), info.getUint8(3), info.getUint8(4));
 			if (info.getUint8(0) !== SEL_INFO || magic !== 'HMLC')
-				throw new Error('このファームウェアは設定チャンネル未対応です');
+				throw new Error('未対応のファームウェアです');
 			this.protocolVersion = info.getUint8(5);
 			this.inputMode = info.getUint8(9);
 			// v4 より前は基板種別を返さないので、パッドとして扱う
@@ -659,7 +659,7 @@ class Birdstrike {
 		try {
 			await this.enqueue(() => this.sendReport([CMD_SAVE]));
 			this.snapshotBaseline();
-			this.setStatus('本体の flash に保存しました', 'ok');
+			this.setStatus('保存しました', 'ok');
 		} catch (e) {
 			this.setStatus(`保存失敗: ${(e as Error).message}`, 'err');
 		}
@@ -669,7 +669,7 @@ class Birdstrike {
 	async setInputMode(mode: number) {
 		try {
 			await this.enqueue(() => this.sendReport([CMD_SET_INPUT_MODE, mode]));
-			this.setStatus('入力モードを保存して再起動中…', 'ok');
+			this.setStatus('再起動中…', 'ok');
 		} catch (e) {
 			this.setStatus(`モード変更失敗: ${(e as Error).message}`, 'err');
 		}

@@ -32,12 +32,7 @@ function InputModeCard() {
 				</button>
 			</div>
 			<div className="note">
-				適用すると設定を保存して再起動します。USB が一度切断され、新しいモードで再列挙されます。
-				再列挙のあとで「接続」し直せば、ツールを続けて使えます。
-				モードごとに別の USB 機器として扱われるので、初めて使うモードではデバイスを選び直してください。
-				<b>例外: PS5 モードは設定チャンネルを持たず、ツールから接続できません。</b>
-				戻すには Share+Options+ボタン のモード切替コンボを使ってください。
-				スティック設定は全モード共通なので、ほかのモードで調整して保存し、PS5 モードで使うのが基本の流れです。
+				再起動したら接続し直してください。PS5 モードではツールに接続できないので、Share + Options + ボタンで別のモードに切り替えてください。
 			</div>
 		</div>
 	);
@@ -50,17 +45,13 @@ function AutoModeCard() {
 	return (
 		<div className="card">
 			<h3>接続先の自動判別</h3>
-			<CheckRow t={2} id={GP.autoInputMode} label="つないだときに自動で切り替える" />
+			<CheckRow t={2} id={GP.autoInputMode} label="自動で切り替える" />
 			<div className="row">
 				<label>今の接続先</label>
 				<ConfirmButton onConfirm={() => bs.reboot(3)} confirmText="もう一度押して再起動">判別し直す</ConfirmButton>
 			</div>
 			<div className="note">
-				PC は XInput、PS5 / PS4 は PS5 モード（ドングルがなければ PS4）、PS3 は PS3、Switch は Switch モードになります。
-				見分けられないときは前回のモードで起動します。接続が使えるまで数秒長くかかります。
-				モードのボタンを押しながらつなぐと、判別せずにそのモードで起動します。
-				つなぎ直すたびに判別するので、PC で XInput 以外を使い続けるときはオフにしてください。
-				オン・オフを変えたら「本体に保存」を押してください。
+				USB をつなぐたびに接続先を判別します。PC では XInput、PS5 と PS4 では PS5 モード（ドングルがなければ PS4）になります。判別できないときは前回のモードで起動します。
 			</div>
 		</div>
 	);
@@ -78,7 +69,7 @@ function ModeComboCard() {
 	];
 	return (
 		<div className="card">
-			<h3>{bs.sharedModeTable ? 'ボタンごとのモード' : 'モード切替コンボ（Share + Options + ボタン 長押し）'}</h3>
+			<h3>{bs.sharedModeTable ? 'ボタンごとのモード' : 'モード切替コンボ'}</h3>
 			{rows.map(([label, id]) => (
 				<div className="row" key={id}>
 					<label>{label}</label>
@@ -90,10 +81,7 @@ function ModeComboCard() {
 				</div>
 			))}
 			<div className="note">
-				ボタンを離した状態から Share+Options+対象ボタン を4秒間押し続けると、
-				割り当てたモードを保存して再起動します。
-				{bs.sharedModeTable && 'ボタンを押したまま USB をつないでも、同じモードで起動します。'}
-				割り当てを変えたら「本体に保存」を押してください。
+				Share + Options + ボタンを 4 秒長押しすると切り替わります。{bs.sharedModeTable && 'ボタンを押しながら USB をつないでも切り替わります。'}
 			</div>
 		</div>
 	);
@@ -107,7 +95,7 @@ function AdsDiagCard() {
 		<div className="card">
 			<h3>ADC 診断 (ADS8332)</h3>
 			{!d.present ? (
-				<div className="note">診断情報がありません（ファームが古いか、アドオンが初期化されていません）。</div>
+				<div className="note">診断情報がありません。</div>
 			) : (
 				<div className="vals">
 					{`link:${yn(d.linkOk)}  scan:${yn(d.scanCompleted)}  rawValid:${yn(bs.live.valid)}\n`}
@@ -158,7 +146,7 @@ export function SystemPage() {
 			</div>
 			</>}
 			<div className="card">
-				<h3>再起動・ファームウェア更新</h3>
+				<h3>再起動とファームウェア更新</h3>
 				<div className="row">
 					<label>再起動</label>
 					<div className="btnRow">
@@ -171,13 +159,9 @@ export function SystemPage() {
 				</div>
 				{bs.dirtyCount() > 0 && (
 					<div className="note" style={{ color: 'var(--warn)' }}>
-						未保存の変更があります。保存せずに再起動すると失われます。
+						再起動すると、未保存の変更は失われます。
 					</div>
 				)}
-				<div className="note">
-					BOOTSEL では RPI-RP2 ドライブとしてマウントされ、UF2 をドロップしてファームウェアを更新できます。
-					押し間違いを防ぐため、ボタンは 2 回押すと実行されます。
-				</div>
 			</div>
 			{!bs.isConverter && (
 				<details className="advanced">

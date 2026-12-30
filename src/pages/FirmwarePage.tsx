@@ -50,35 +50,34 @@ function InstallCard() {
 	return (
 		<div className="card installCard" ref={card}>
 			<h3>{r.tag} のインストール</h3>
-			{fw.step === 'preparing' && <p>ファイルを確かめています…</p>}
+			{fw.step === 'preparing' && <p>ファイルを確認しています…</p>}
 			{fw.step === 'drive' && (
 				<>
 					{canWriteDrive() && (
 						<>
-							<p>パソコンに <b>RPI-RP2</b> という名前のドライブが出たら、下のボタンからそのドライブを選んでください。</p>
+							<p>RPI-RP2 ドライブが表示されたら、下のボタンから選んでください。</p>
 							<div className="btnRow">
-								<button className="primary" onClick={() => fw.write()}>RPI-RP2 を選んで書き込む</button>
+								<button className="primary" onClick={() => fw.write()}>RPI-RP2 を選ぶ</button>
 								<button className="ghost" onClick={() => fw.reset()}>やめる</button>
 							</div>
 						</>
 					)}
 					<details className="advanced" open={!canWriteDrive()}>
-						<summary>うまくいかないとき（手動で書き込む）</summary>
+						<summary>手動で書き込む</summary>
 						<ul className="tips">
 							<li>
-								<a href={fileUrl(r)} download>{r.file}</a> をダウンロードして RPI-RP2 ドライブにコピーし、
-								終わったら <button className="ghost" onClick={() => fw.written()}>コピーした</button> を押してください。
+								<a href={fileUrl(r)} download>UF2 ファイル</a>を RPI-RP2 ドライブにコピーしたら、<button className="ghost" onClick={() => fw.written()}>コピーした</button> を押してください。
 							</li>
-							<li>ドライブが出ないときは、Share + Options + ↑ を押しながら USB をつなぎ直してください。</li>
-							<li>やめるときは、USB をつなぎ直せば今のファームウェアのまま起動します。</li>
+							<li>ドライブが表示されないときは、Share + Options + ↑ を押しながら USB をつないでください。</li>
+							<li>中止するときは、USB を抜き差ししてください。</li>
 						</ul>
 					</details>
 				</>
 			)}
-			{fw.step === 'writing' && <p>書き込んでいます。終わるまで USB を抜かないでください…</p>}
+			{fw.step === 'writing' && <p>書き込んでいます。USB を抜かないでください。</p>}
 			{fw.step === 'reconnect' && (
 				<>
-					<p>書き込みました。コントローラーが起動したら、つなぎ直して設定を確かめます。</p>
+					<p>書き込みました。接続し直してください。</p>
 					<div className="btnRow">
 						<button className="primary" disabled={bs.connecting} onClick={() => bs.connect()}>
 							<Icon.link /> {bs.connecting ? '接続中…' : '接続'}
@@ -106,9 +105,9 @@ function RestoreRow() {
 	useFirmware();
 	const [busy, setBusy] = useState(false);
 	if (!fw.backup || !bs.connected) return null;
-	if (fw.backup.boardKind !== bs.boardKind) return <p>この控えは別の種類の基板のものなので、戻せません。</p>;
+	if (fw.backup.boardKind !== bs.boardKind) return <p>別の種類の基板のバックアップなので、戻せません。</p>;
 	const n = bs.settingsToRestore(fw.backup).length;
-	if (n === 0) return <p>設定は控えと同じです。</p>;
+	if (n === 0) return <p>設定はバックアップと同じです。</p>;
 	const restore = async () => {
 		setBusy(true);
 		await bs.restoreSettings(fw.backup!);
@@ -116,10 +115,10 @@ function RestoreRow() {
 	};
 	return (
 		<>
-			<p><b>控えと違う設定が {n} 件あります。</b>戻すと本体に保存し、再起動します。再起動のあとは接続し直してください。</p>
+			<p>バックアップと違う設定が {n} 件あります。戻すと再起動します。</p>
 			<div className="btnRow">
-				<ConfirmButton className="primary" disabled={busy} onConfirm={restore} confirmText="もう一度押して設定を戻す">
-					<Icon.undo /> {busy ? '戻しています…' : '控えの設定に戻す'}
+				<ConfirmButton className="primary" disabled={busy} onConfirm={restore} confirmText="もう一度押して戻す">
+					<Icon.undo /> {busy ? '戻しています…' : 'バックアップから戻す'}
 				</ConfirmButton>
 			</div>
 		</>
@@ -151,10 +150,10 @@ function BackupCard() {
 	};
 	return (
 		<div className="card">
-			<h3>設定の控え</h3>
-			<p>{b ? `${new Date(b.savedAt).toLocaleString('ja-JP')} の設定${b.firmware && `（${b.firmware}）`}` : 'まだありません。'}</p>
+			<h3>設定のバックアップ</h3>
+			<p>{b ? `${new Date(b.savedAt).toLocaleString('ja-JP')}${b.firmware && `（${b.firmware}）`}` : 'まだありません。'}</p>
 			<div className="btnRow">
-				<button className="ghost" disabled={!bs.connected} onClick={() => fw.takeBackup()}>今の設定を控える</button>
+				<button className="ghost" disabled={!bs.connected} onClick={() => fw.takeBackup()}>バックアップする</button>
 				<button className="ghost" disabled={!b} onClick={download}>ファイルに保存</button>
 				<button className="ghost" onClick={() => input.current?.click()}>ファイルから読み込む</button>
 				<input ref={input} type="file" accept=".json,application/json" hidden
@@ -163,8 +162,7 @@ function BackupCard() {
 			{error && <div className="note errText">{error}</div>}
 			{b && fw.step === 'idle' && <RestoreRow />}
 			<div className="note">
-				インストールの前に自動で控え、このブラウザに 1 つだけ残します。対象はこのツールで変えられる設定です。
-				web-config だけにある設定（ボタン配置など）は含みません。
+				インストールの前に自動でバックアップします。ボタン配置など、web-config だけにある設定は含みません。
 			</div>
 		</div>
 	);
@@ -187,11 +185,11 @@ function ReleaseCard({ r, latest }: { r: Release; latest: boolean }) {
 			<Notes text={r.notes} />
 			<div className="btnRow">
 				<ConfirmButton className={latest ? 'primary' : ''} disabled={blocked}
-					onConfirm={() => fw.start(r)} confirmText="もう一度押して始める">
+					onConfirm={() => fw.start(r)} confirmText="もう一度押して開始">
 					{isCurrent(r) ? '入れ直す' : 'インストール'}
 				</ConfirmButton>
 			</div>
-			{dirty && <div className="note">未保存の変更があります。先に保存するか破棄してください。</div>}
+			{dirty && <div className="note">先に未保存の変更を保存するか破棄してください。</div>}
 		</details>
 	);
 }
@@ -204,16 +202,15 @@ export function FirmwarePage() {
 	return (
 		<div>
 			{bs.isConverter && (
-				<div className="callout err"><span>ここにあるのはパッド基板用です。コンバーターには入れられません。</span></div>
+				<div className="callout err"><span>パッド基板専用です。コンバーターには使えません。</span></div>
 			)}
 			<InstallCard />
 			<div className="card">
 				<h3>今のファームウェア</h3>
 				<p>{!bs.connected ? '接続すると表示します。'
-					: bs.firmwareVersion || `バージョンを読み取れない古い版です（設定チャンネル v${bs.protocolVersion}）。`}</p>
+					: bs.firmwareVersion || `古いバージョンのため読み取れません（設定ch v${bs.protocolVersion}）。`}</p>
 				<div className="note">
-					古い版に戻すと、スティックなどの設定が初期化されることがあります。インストールのあと、控えから戻せます。
-					{!bs.connected && ' 接続せずに入れることもできますが、その場合は設定を控えられません。'}
+					古いバージョンに戻すと、設定が初期化されることがあります。設定はバックアップから戻せます。{!bs.connected && '接続していないとバックアップできません。'}
 				</div>
 			</div>
 			<BackupCard />
