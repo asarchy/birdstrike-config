@@ -28,12 +28,6 @@ export function GatePage() {
 
 	return (
 		<>
-			<div className="card">
-				<p className="note">
-					どの方向でも、いっぱいまで倒すと最大出力になるように補正します。結果はコントローラーの機種（VID:PID）ごとに保存します。
-				</p>
-			</div>
-
 			{!canStart && (
 				<div className="card verdict err">
 					<strong>キャリブレーションできるコントローラーがつながっていません</strong>
@@ -112,7 +106,7 @@ export function GatePage() {
 
 						{h.calActive && h.coverage < 100 && (
 							<p className="note">
-								赤い方向はまだ測れていません。その方向に倒して外周をなぞってください。
+								赤い方向に倒して外周をなぞってください。
 							</p>
 						)}
 					</div>
@@ -137,9 +131,6 @@ export function GatePage() {
 								))}
 							</tbody>
 						</table>
-						<p className="note">
-							1.000 がフルスケールです。対角は最大 1.414 になります。
-						</p>
 					</div>
 				</div>
 			</div>

@@ -161,9 +161,6 @@ function BackupCard() {
 			</div>
 			{error && <div className="note errText">{error}</div>}
 			{b && fw.step === 'idle' && <RestoreRow />}
-			<div className="note">
-				インストールの前に自動でバックアップします。ボタン配置など、web-config だけにある設定は含みません。
-			</div>
 		</div>
 	);
 }
@@ -202,7 +199,7 @@ export function FirmwarePage() {
 	return (
 		<div>
 			{bs.isConverter && (
-				<div className="callout err"><span>パッド基板専用です。コンバーターには使えません。</span></div>
+				<div className="callout err"><span>コンバーターには使えません。</span></div>
 			)}
 			<InstallCard />
 			<div className="card">
@@ -210,7 +207,7 @@ export function FirmwarePage() {
 				<p>{!bs.connected ? '接続すると表示します。'
 					: bs.firmwareVersion || `古いバージョンのため読み取れません（設定ch v${bs.protocolVersion}）。`}</p>
 				<div className="note">
-					古いバージョンに戻すと、設定が初期化されることがあります。設定はバックアップから戻せます。{!bs.connected && '接続していないとバックアップできません。'}
+					古いバージョンに戻すと、設定が初期化されることがあります。{!bs.connected && '接続していないとバックアップできません。'}
 				</div>
 			</div>
 			<BackupCard />

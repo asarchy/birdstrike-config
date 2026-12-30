@@ -14,28 +14,21 @@ import { Icon } from './components/Icons';
 type Page = 'live' | 'scope' | 'stick' | 'calib' | 'system' | 'controller' | 'firmware';
 
 interface NavItem {
-	page: Page; label: string; icon: () => ReactNode; desc: string;
+	page: Page; label: string; icon: () => ReactNode;
 	group?: string; converterOnly?: boolean; offline?: boolean; targets?: number[];
 }
 
 const NAV: NavItem[] = [
-	{ page: 'live', label: 'ライブビュー', icon: Icon.live, group: 'モニター',
-		desc: 'スティックとトリガーの今の状態を表示します。' },
-	{ page: 'scope', label: '波形ビュー', icon: Icon.wave,
-		desc: '入力と出力の変化を時間に沿って表示します。' },
+	{ page: 'live', label: 'ライブビュー', icon: Icon.live, group: 'モニター' },
+	{ page: 'scope', label: '波形ビュー', icon: Icon.wave },
 	// コンバーター (スティックが USB ホスト側のコントローラーから来る基板) の
 	// ときだけ意味がある画面。パッドに対しては出さない
-	{ page: 'controller', label: 'コントローラー', icon: Icon.usb, group: 'コンバーター', converterOnly: true,
-		desc: 'つないだコントローラーが認識されているかを確認します。' },
-	{ page: 'stick', label: 'スティック', icon: Icon.stickL, group: '設定', targets: [0, 1],
-		desc: '感度、デッドゾーン、補正を設定します。' },
-	{ page: 'calib', label: 'キャリブレーション', icon: Icon.gate,
-		desc: 'スティックの個体差を補正します。' },
-	{ page: 'system', label: 'システム', icon: Icon.gear, targets: [2],
-		desc: '入力モードやライトバーを設定します。' },
+	{ page: 'controller', label: 'コントローラー', icon: Icon.usb, group: 'コンバーター', converterOnly: true },
+	{ page: 'stick', label: 'スティック', icon: Icon.stickL, group: '設定', targets: [0, 1] },
+	{ page: 'calib', label: 'キャリブレーション', icon: Icon.gate },
+	{ page: 'system', label: 'システム', icon: Icon.gear, targets: [2] },
 	// 書き込み中は本体が消えるので、未接続でも開ける
-	{ page: 'firmware', label: 'ファームウェア', icon: Icon.chip, offline: true,
-		desc: '更新履歴を見て、選んだバージョンをインストールします。' },
+	{ page: 'firmware', label: 'ファームウェア', icon: Icon.chip, offline: true },
 ];
 
 type Theme = 'system' | 'dark' | 'light';
@@ -154,7 +147,6 @@ export function App() {
 					<>
 						<div className="pageHead">
 							<h2>{info.label}</h2>
-							<p>{info.desc}</p>
 						</div>
 						{bs.connected && bs.status.kind === 'err' && (
 							<div className="callout err"><span>{bs.status.text}</span></div>
@@ -175,7 +167,6 @@ export function App() {
 					<div className={`saveBar ${dirty > 0 ? 'show' : ''}`} aria-hidden={dirty === 0}>
 						<div className="saveText">
 							<strong>未保存の変更が {dirty} 件あります</strong>
-							<span>保存しないと、電源を切ったときに元に戻ります。</span>
 						</div>
 						<ConfirmButton className="ghost" onConfirm={() => bs.discard()}
 							confirmText="もう一度押して破棄">

@@ -65,7 +65,7 @@ export function ScopePage() {
 			<AxisChart stick={stick} axis="x" />
 			<AxisChart stick={stick} axis="y" />
 			<div className="note">
-				灰色が生値（キャリブレーション後）、青が出力です。直近 30 秒を表示します。
+				灰: 生値 / 青: 出力
 			</div>
 		</div>
 	);

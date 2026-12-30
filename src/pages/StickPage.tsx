@@ -18,7 +18,6 @@ function BasicSection({ t }: { t: 0 | 1 }) {
 				<div className="hr" />
 				<SliderRow t={t} id={SP.diagScaleX} label="対角スケール X" min={0} max={100} />
 				<SliderRow t={t} id={SP.diagScaleY} label="対角スケール Y" min={0} max={100} />
-				<div className="note">対角スケールは 0 で真円、100 で四角になります。</div>
 			</div>
 			<div className="card">
 				<h3>デッドゾーン（%）</h3>
@@ -74,11 +73,6 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				<h3>ジャンプ防止・スナップバック抑制</h3>
 				<SliderRow t={t} id={SP.rcFilterStrength} label="フィルタ強度" min={-500} max={500} />
 				<SliderRow t={t} id={SP.rcSnapback} label="スナップバック抑制" min={0} max={100} />
-				{bs.protocolVersion >= 7 && !bs.isConverter && (
-					<div className="note">
-						目安は 20 です。上げすぎると、素早く逆へ倒したときの反応が遅れます。
-					</div>
-				)}
 				<SliderRow t={t} id={SP.rcVelocityMult100} label="速度係数" min={0} max={10} scale={100} step={0.05} />
 				<CheckRow t={t} id={SP.rcAdvanced} label="詳細モード（速度カーブ）" />
 				{advanced && (
@@ -92,17 +86,11 @@ function RcSection({ t }: { t: 0 | 1 }) {
 				<NumberRow t={t} id={SP.noiseX} label="ノイズ幅 X (raw)" min={0} max={3276} />
 				<NumberRow t={t} id={SP.noiseY} label="ノイズ幅 Y (raw)" min={0} max={3276} />
 				<NoiseMeasureButton t={t} />
-				<div className="note">
-					ノイズ幅以内の動きを無視します。広すぎるとスティックが動かなくなるので、計測ボタンで設定してください。
-				</div>
 			</div>
 			<div className="card">
 				<h3>出力・遅延</h3>
 				{bs.hasV5 && (
-					<>
-						<SelectRow t={t} id={SP.oversampling} label="オーバーサンプリング" options={OVERSAMPLING} />
-						<div className="note">静止時のブレを減らします。回数を増やすと遅延も増えます（16 回で約 1.3ms）。</div>
-					</>
+					<SelectRow t={t} id={SP.oversampling} label="オーバーサンプリング" options={OVERSAMPLING} />
 				)}
 				<SliderRow t={t} id={SP.resolution} label="出力分解能 (0=無制限)" min={0} max={128} />
 				<SliderRow t={t} id={SP.delayMs} label="入力遅延 ms" min={0} max={40} />
@@ -180,7 +168,6 @@ function AngleMapTable({ t }: { t: 0 | 1 }) {
 					))}
 				</tbody>
 			</table>
-			<div className="note">入力角が吸着幅に入ると、出力角に合わせます。</div>
 		</div>
 	);
 }
@@ -196,9 +183,6 @@ function AngleSection({ t }: { t: 0 | 1 }) {
 				<div className="hr" />
 				<AngleMapTable t={t} />
 			</div>
-			{bs.hasV5 && (
-				<div className="note">角度マップは「キャリブレーション」で自動作成できます。</div>
-			)}
 		</>
 	);
 }
@@ -331,7 +315,7 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 			{step === -1 && (
 				<>
 					<div className="note">
-						スティックを 8 方向に倒し切り、それぞれ 0.5 秒ほど止めます。今の角度マップは上書きされます。
+						スティックを 8 方向に倒し切り、それぞれ 0.5 秒ほど止めます。
 					</div>
 					<div className="row"><label></label><button onClick={() => run(0, [])}>開始</button></div>
 				</>
@@ -339,7 +323,7 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 			{step >= 0 && step < 8 && (
 				<>
 					<div className="note">
-						<b>{CAL_DIRS[step]}</b>に倒し切って止めてください（{step + 1} / 8）。進まないときは「今の角度で記録」を押してください。
+						<b>{CAL_DIRS[step]}</b>に倒し切って止めてください（{step + 1} / 8）。
 					</div>
 					<div className="vals">
 						{'大きさ ' + (now.mag * 100).toFixed(0) + '%  角度 ' + now.ang.toFixed(1) + '°  ぶれ ' +
@@ -368,7 +352,7 @@ export function AngleCalWizard({ t }: { t: 0 | 1 }) {
 							同じ方向が 2 回記録されています。やり直してください。
 						</div>
 					) : (
-						<div className="note">最大のずれは {maxErr.toFixed(2)}° です。</div>
+						<div className="note">最大のずれ {maxErr.toFixed(2)}°</div>
 					)}
 					<div className="row">
 						<button className="primary" onClick={write} disabled={!distinct}>書き込み</button>
@@ -585,9 +569,7 @@ export function CalibrationWizard({ t }: { t: 0 | 1 }) {
 						<div className="note" style={{ color: 'var(--err)' }}>
 							端まで倒せていない方向があります（{bad.map(([name]) => name).join(', ')}）。やり直してください。
 						</div>
-					) : (
-						<div className="note">この値を書き込みます。</div>
-					)}
+					) : null}
 					<div className="row">
 						<button className="primary" onClick={write} disabled={bad.length > 0}>書き込み</button>
 						<button onClick={startCenter}>やり直す</button>

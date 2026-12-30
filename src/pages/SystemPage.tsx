@@ -31,9 +31,6 @@ function InputModeCard() {
 					適用して再起動
 				</button>
 			</div>
-			<div className="note">
-				再起動したら接続し直してください。PS5 モードではツールに接続できないので、Share + Options + ボタンで別のモードに切り替えてください。
-			</div>
 		</div>
 	);
 }
@@ -49,9 +46,6 @@ function AutoModeCard() {
 			<div className="row">
 				<label>今の接続先</label>
 				<ConfirmButton onConfirm={() => bs.reboot(3)} confirmText="もう一度押して再起動">判別し直す</ConfirmButton>
-			</div>
-			<div className="note">
-				USB をつなぐたびに接続先を判別します。PC では XInput、PS5 と PS4 では PS5 モード（ドングルがなければ PS4）になります。判別できないときは前回のモードで起動します。
 			</div>
 		</div>
 	);
@@ -81,7 +75,7 @@ function ModeComboCard() {
 				</div>
 			))}
 			<div className="note">
-				Share + Options + ボタンを 4 秒長押しすると切り替わります。{bs.sharedModeTable && 'ボタンを押しながら USB をつないでも切り替わります。'}
+				Share + Options + ボタンを 4 秒長押し
 			</div>
 		</div>
 	);

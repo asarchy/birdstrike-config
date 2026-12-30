@@ -20,9 +20,9 @@ export function CalibrationPage() {
 			<div className="stickWrap">
 				<div className="stickContent" key={stick}>
 					<ol className="calFlow">
-						<li><b>範囲</b>スティックの可動範囲を測ります。</li>
-						{bs.hasV5 && <li><b>角度</b>8 方向のずれを補正します。</li>}
-						<li><b>保存</b>「本体に保存」を押します。</li>
+						<li><b>範囲</b></li>
+						{bs.hasV5 && <li><b>角度</b></li>}
+						<li><b>保存</b></li>
 					</ol>
 					<CalibrationWizard t={stick} />
 					{bs.hasV5 && <AngleCalWizard t={stick} />}
